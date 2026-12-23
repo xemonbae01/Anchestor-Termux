@@ -1,0 +1,7 @@
+# personal Anchestor state — never commit
+profile
+todo.txt
+*.tar.gz
+.anchestor-backup/
+*.muse-github-snapshot-sync.json
+*.muse-github-snapshot-sync.json.tmp-*

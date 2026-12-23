@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # ============================================================
-#  ANCHESTOR — SUPREME EDITION
+#  ANCHESTOR — GODLY EDITION v5.0
 #  Not a theme. A whole terminal operating system, named
 #  Anchestor, personalised by a setup wizard that asks your
 #  name and weaves it through the banner, intro, editor
@@ -29,17 +29,27 @@
 #  Options:
 #    --yes            skip the wizard, use defaults/flags
 #    --name NAME      --github USER   --city CITY
-#    --theme NAME     crimson|bloodmoon|void|midnight|catppuccin|dracula
-#    --font NAME      jetbrains|fira|cascadia|hack
+#    --theme NAME     crimson|bloodmoon|void|midnight|catppuccin|dracula|
+#                     sakura|emerald|amber|frost|ultraviolet  (11 themes)
+#    --font NAME      jetbrains|fira|cascadia|hack|victor|iosevka|ubuntu|space
 #    --startup STYLE  banner|intro|minimal|silent
 #    --editor LEVEL   full|lite|none
 #    --keys STYLE     emacs|vi
+#    --prompt STYLE   full|compact|minimal
+#    --art STYLE      moon|logo|minimal|random
+#    --extra-keys S   full|compact|minimal
+#    --auto-tmux      land in tmux on open
+#  GODLY layer: settings center (anchestor settings / set / get),
+#  XP + levels + streak + achievements, banner art, animated intro,
+#  clock/calendar/moon/stars, project scaffolder, alias manager,
+#  smart commit, serve+QR, music, export/import, doctor score.
 #  Heads up: supreme editor = clang + ~40 plugins, big download.
 #  Wi-Fi + charger recommended. Everything replaced is backed
 #  up first to ~/.anchestor-backup/<timestamp>/.
 # ============================================================
 
 set -u
+case "$(locale charmap 2>/dev/null)" in UTF-8|utf8) ;; *) export LC_ALL=C.UTF-8 2>/dev/null ;; esac
 
 THEME="crimson"
 FONT="jetbrains"
@@ -49,6 +59,17 @@ CITY="Rangpur"
 STARTUP="banner"
 EDITOR_LEVEL="full"
 KEYS="emacs"
+PROMPT_STYLE="full"
+ART="moon"
+EXTRA_KEYS="full"
+AUTO_TMUX="off"
+CURSOR="bar"
+BELL="ignore"
+SCROLLBACK="20000"
+ANIMATION="on"
+NOTIFICATIONS="on"
+QUOTE="on"
+XP_SYSTEM="on"
 YES=0
 LITE=0
 NO_EDITOR=0
@@ -66,6 +87,17 @@ if [ -f "$HOME/.config/anchestor/profile" ]; then
   OLD_FONT="$FONT"
   STARTUP="${ANCHESTOR_STARTUP:-$STARTUP}"
   KEYS="${ANCHESTOR_KEYS:-$KEYS}"
+  PROMPT_STYLE="${ANCHESTOR_PROMPT:-$PROMPT_STYLE}"
+  ART="${ANCHESTOR_ART:-$ART}"
+  EXTRA_KEYS="${ANCHESTOR_EXTRA_KEYS:-$EXTRA_KEYS}"
+  AUTO_TMUX="${ANCHESTOR_AUTO_TMUX:-$AUTO_TMUX}"
+  CURSOR="${ANCHESTOR_CURSOR:-$CURSOR}"
+  BELL="${ANCHESTOR_BELL:-$BELL}"
+  SCROLLBACK="${ANCHESTOR_SCROLLBACK:-$SCROLLBACK}"
+  ANIMATION="${ANCHESTOR_ANIMATION:-$ANIMATION}"
+  NOTIFICATIONS="${ANCHESTOR_NOTIFICATIONS:-$NOTIFICATIONS}"
+  QUOTE="${ANCHESTOR_QUOTE:-$QUOTE}"
+  XP_SYSTEM="${ANCHESTOR_XP:-$XP_SYSTEM}"
 fi
 
 while [ $# -gt 0 ]; do
@@ -79,6 +111,11 @@ while [ $# -gt 0 ]; do
     --startup) STARTUP="${2:-banner}"; shift 2 ;;
     --editor) EDITOR_LEVEL="${2:-full}"; shift 2 ;;
     --keys) KEYS="${2:-emacs}"; shift 2 ;;
+    --prompt) PROMPT_STYLE="${2:-full}"; shift 2 ;;
+    --art) ART="${2:-moon}"; shift 2 ;;
+    --extra-keys) EXTRA_KEYS="${2:-full}"; shift 2 ;;
+    --auto-tmux) AUTO_TMUX="on"; shift ;;
+    --no-animation) ANIMATION="off"; shift ;;
     --lite) EDITOR_LEVEL="lite"; shift ;;
     --no-editor) EDITOR_LEVEL="none"; shift ;;
     -h|--help) sed -n '2,44p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
@@ -87,7 +124,7 @@ while [ $# -gt 0 ]; do
 done
 
 case "$FONT" in
-  jetbrains|fira|cascadia|hack) ;;
+  jetbrains|fira|cascadia|hack|victor|iosevka|ubuntu|space) ;;
   *) echo "Unknown font: $FONT"; exit 1 ;;
 esac
 case "$STARTUP" in
@@ -103,8 +140,20 @@ case "$KEYS" in
   *) echo "Unknown keybindings: $KEYS"; exit 1 ;;
 esac
 
+case "$PROMPT_STYLE" in
+  full|compact|minimal) ;;
+  *) echo "Unknown prompt style: $PROMPT_STYLE"; exit 1 ;;
+esac
+case "$ART" in
+  moon|logo|minimal|random) ;;
+  *) echo "Unknown banner art: $ART"; exit 1 ;;
+esac
+case "$EXTRA_KEYS" in
+  full|compact|minimal) ;;
+  *) echo "Unknown extra-keys style: $EXTRA_KEYS"; exit 1 ;;
+esac
 case "$THEME" in
-  crimson|bloodmoon|void|midnight|catppuccin|dracula) ;;
+  crimson|bloodmoon|void|midnight|catppuccin|dracula|sakura|emerald|amber|frost|ultraviolet) ;;
   *) echo "Unknown theme: $THEME"; exit 1 ;;
 esac
 
@@ -129,7 +178,7 @@ backup() {
 }
 
 printf '\n\033[1;38;2;229;72;77m   ☾  A N C H E S T O R\033[0m\n'
-printf '\033[1;38;2;245;201;123m      S U P R E M E   E D I T I O N\033[0m\n'
+printf '\033[1;38;2;245;201;123m      G O D L Y   E D I T I O N\033[0m\n'
 
 # ---------- setup wizard: Anchestor asks, you answer ----------
 # Answers live in ~/.config/anchestor/profile and show up across
@@ -138,7 +187,7 @@ PROFILE_FILE="$HOME/.config/anchestor/profile"
 
 wizard() {
   if { exec 3</dev/tty; } 2>/dev/null; then :; else exec 3<&0; fi
-  local ans n=0 total=8
+  local ans n=0 total=12
   ask() {
     # ask <question> <default> -> sets ANS
     n=$((n + 1))
@@ -172,7 +221,7 @@ wizard() {
 
   clear 2>/dev/null
   printf '\n  \033[1;38;2;229;72;77m☾  A N C H E S T O R\033[0m\n'
-  printf '  \033[2mSUPREME EDITION · setup — press Enter to accept a default\033[0m\n'
+  printf '  \033[2mGODLY EDITION · setup — press Enter to accept a default\033[0m\n'
 
   ask "What's your name? (it will live in your terminal)" "$NAME"
   NAME="$(printf '%s' "$ANS" | tr -cd 'A-Za-z0-9 ._-')"
@@ -190,6 +239,8 @@ wizard() {
   case "$THEME" in
     crimson) theme_def=1 ;; bloodmoon) theme_def=2 ;; void) theme_def=3 ;;
     midnight) theme_def=4 ;; catppuccin) theme_def=5 ;; dracula) theme_def=6 ;;
+    sakura) theme_def=7 ;; emerald) theme_def=8 ;; amber) theme_def=9 ;;
+    frost) theme_def=10 ;; ultraviolet) theme_def=11 ;;
   esac
   ask_menu "Pick your theme" "$theme_def" \
     "crimson — Crimson Moon, the original" \
@@ -197,23 +248,36 @@ wizard() {
     "void — true black OLED, battery saver" \
     "midnight — blue moon" \
     "catppuccin — soft pastel mocha" \
-    "dracula — purple classic"
+    "dracula — purple classic" \
+    "sakura — pink moon, soft + deadly" \
+    "emerald — matrix green moon" \
+    "amber — golden hour terminal" \
+    "frost — ice blue, clean + cold" \
+    "ultraviolet — neon purple void"
   case "$ANS" in
     1) THEME=crimson ;; 2) THEME=bloodmoon ;; 3) THEME=void ;;
     4) THEME=midnight ;; 5) THEME=catppuccin ;; 6) THEME=dracula ;;
+    7) THEME=sakura ;; 8) THEME=emerald ;; 9) THEME=amber ;;
+    10) THEME=frost ;; 11) THEME=ultraviolet ;;
   esac
 
   local font_def=1
   case "$FONT" in
     jetbrains) font_def=1 ;; fira) font_def=2 ;; cascadia) font_def=3 ;; hack) font_def=4 ;;
+    victor) font_def=5 ;; iosevka) font_def=6 ;; ubuntu) font_def=7 ;; space) font_def=8 ;;
   esac
   ask_menu "Pick your font" "$font_def" \
     "jetbrains — JetBrains Mono, sharp + modern" \
     "fira — Fira Code, ligature king" \
     "cascadia — Cascadia Code, soft curves" \
-    "hack — Hack, clean + readable"
+    "hack — Hack, clean + readable" \
+    "victor — Victor Mono, italic cursive comments" \
+    "iosevka — narrow, fits more code" \
+    "ubuntu — Ubuntu Mono, friendly curves" \
+    "space — Space Mono, retro typewriter"
   case "$ANS" in
     1) FONT=jetbrains ;; 2) FONT=fira ;; 3) FONT=cascadia ;; 4) FONT=hack ;;
+    5) FONT=victor ;; 6) FONT=iosevka ;; 7) FONT=ubuntu ;; 8) FONT=space ;;
   esac
 
   local startup_def=1
@@ -230,7 +294,7 @@ wizard() {
   esac
 
   ask_menu "Editor build level" 1 \
-    "supreme — Neovim + Treesitter compiler (big download, Wi-Fi)" \
+    "godly — Neovim + Treesitter compiler (big download, Wi-Fi)" \
     "lite — Neovim, skip the compiler (saves data)" \
     "none — terminal only, no editor"
   case "$ANS" in
@@ -246,6 +310,52 @@ wizard() {
     1) KEYS=emacs ;; 2) KEYS=vi ;;
   esac
 
+  local prompt_def=1
+  case "$PROMPT_STYLE" in
+    full) prompt_def=1 ;; compact) prompt_def=2 ;; minimal) prompt_def=3 ;;
+  esac
+  ask_menu "Prompt style" "$prompt_def" \
+    "full — framed two-line, git counts, language icons, clock" \
+    "compact — one line, folder + branch + arrow" \
+    "minimal — folder + moon, nothing else"
+  case "$ANS" in
+    1) PROMPT_STYLE=full ;; 2) PROMPT_STYLE=compact ;; 3) PROMPT_STYLE=minimal ;;
+  esac
+
+  local art_def=1
+  case "$ART" in
+    moon) art_def=1 ;; logo) art_def=2 ;; minimal) art_def=3 ;; random) art_def=4 ;;
+  esac
+  ask_menu "Banner art" "$art_def" \
+    "moon — shattered moon ASCII, the signature" \
+    "logo — your name in big letters" \
+    "minimal — one small moon" \
+    "random — changes daily, surprise me"
+  case "$ANS" in
+    1) ART=moon ;; 2) ART=logo ;; 3) ART=minimal ;; 4) ART=random ;;
+  esac
+
+  local ek_def=1
+  case "$EXTRA_KEYS" in
+    full) ek_def=1 ;; compact) ek_def=2 ;; minimal) ek_def=3 ;;
+  esac
+  ask_menu "Extra-keys row" "$ek_def" \
+    "full — two rows, every key (ESC | / HOME ↑ END PGUP...)" \
+    "compact — one row, the essentials" \
+    "minimal — ESC CTRL ALT TAB only, max screen"
+  case "$ANS" in
+    1) EXTRA_KEYS=full ;; 2) EXTRA_KEYS=compact ;; 3) EXTRA_KEYS=minimal ;;
+  esac
+
+  local tmux_def=2
+  [ "$AUTO_TMUX" = "on" ] && tmux_def=1
+  ask_menu "Land in tmux automatically when Termux opens?" "$tmux_def" \
+    "yes — sessions, popups, restore, always" \
+    "no — plain shell, tmux when I ask"
+  case "$ANS" in
+    1) AUTO_TMUX=on ;; 2) AUTO_TMUX=off ;;
+  esac
+
   printf '\n  \033[1;38;2;245;201;123m☾ Your Anchestor\033[0m\n'
   printf '    Name      %s\n' "$NAME"
   [ -n "$GITHUB" ] && printf '    GitHub    @%s\n' "$GITHUB"
@@ -255,6 +365,10 @@ wizard() {
   printf '    Startup   %s\n' "$STARTUP"
   printf '    Editor    %s\n' "$EDITOR_LEVEL"
   printf '    Keys      %s\n' "$KEYS"
+  printf '    Prompt    %s\n' "$PROMPT_STYLE"
+  printf '    Art       %s\n' "$ART"
+  printf '    ExtraKeys %s\n' "$EXTRA_KEYS"
+  printf '    AutoTmux  %s\n' "$AUTO_TMUX"
   printf '\n  Build it, %s? \033[2m[Y/n]\033[0m ' "$NAME"
   IFS= read -r -u 3 ans || ans=""
   case "$ans" in
@@ -284,6 +398,17 @@ mkdir -p "$HOME/.config/anchestor" "$HOME/projects" "$HOME/notes"
   printf 'ANCHESTOR_FONT=%q\n' "$FONT"
   printf 'ANCHESTOR_STARTUP=%q\n' "$STARTUP"
   printf 'ANCHESTOR_KEYS=%q\n' "$KEYS"
+  printf 'ANCHESTOR_PROMPT=%q\n' "$PROMPT_STYLE"
+  printf 'ANCHESTOR_ART=%q\n' "$ART"
+  printf 'ANCHESTOR_EXTRA_KEYS=%q\n' "$EXTRA_KEYS"
+  printf 'ANCHESTOR_AUTO_TMUX=%q\n' "$AUTO_TMUX"
+  printf 'ANCHESTOR_CURSOR=%q\n' "$CURSOR"
+  printf 'ANCHESTOR_BELL=%q\n' "$BELL"
+  printf 'ANCHESTOR_SCROLLBACK=%q\n' "$SCROLLBACK"
+  printf 'ANCHESTOR_ANIMATION=%q\n' "$ANIMATION"
+  printf 'ANCHESTOR_NOTIFICATIONS=%q\n' "$NOTIFICATIONS"
+  printf 'ANCHESTOR_QUOTE=%q\n' "$QUOTE"
+  printf 'ANCHESTOR_XP=%q\n' "$XP_SYSTEM"
   # palette starts at crimson base; theme sync rewrites configs from here
   printf 'ANCHESTOR_ACCENT=%q\n' "E5484D"
   printf 'ANCHESTOR_BG=%q\n' "0F0405"
@@ -291,6 +416,20 @@ mkdir -p "$HOME/.config/anchestor" "$HOME/projects" "$HOME/notes"
   printf 'ANCHESTOR_FG=%q\n' "F5E9E7"
 } > "$PROFILE_FILE"
 say "Profile saved — welcome, $NAME"
+# godly state: XP, streak, achievements (kept across reinstalls)
+if [ ! -f "$HOME/.config/anchestor/state" ]; then
+  cat > "$HOME/.config/anchestor/state" <<'STATE_EOF'
+XP=0
+COMMANDS_RUN=0
+STREAK=0
+LAST_DAY=
+FOCUS_MINUTES=0
+TODOS_DONE=0
+ACHIEVEMENTS=
+THEMES_TRIED=
+LAST_BACKUP_DAY=
+STATE_EOF
+fi
 
 # ---------- 1. backup ----------
 step "1/9  Backing up current setup"
@@ -308,7 +447,7 @@ step "2/9  Installing packages (the big download)"
 if command -v pkg >/dev/null 2>&1; then
   pkg update -y >/dev/null 2>&1 || warn "pkg update had trouble — continuing"
   PACKAGES="zsh git curl wget unzip starship fzf zoxide bat eza ripgrep fd fastfetch tmux"
-  PACKAGES="$PACKAGES lazygit btop yazi atuin glow cmatrix git-delta termux-api openssh jq direnv tealdeer"
+  PACKAGES="$PACKAGES lazygit btop yazi atuin glow cmatrix git-delta termux-api openssh jq direnv tealdeer qrencode figlet"
   [ "$NO_EDITOR" = "0" ] && PACKAGES="$PACKAGES neovim lua-language-server"
   if [ "$LITE" = "0" ]; then
     PACKAGES="$PACKAGES clang make gh"
@@ -332,11 +471,12 @@ else
 fi
 
 # ---------- 3. the anchestor command, supreme edition ----------
-step "3/9  Installing anchestor command (menu, themes, intro, keys, doctor)"
+step "3/9  Installing anchestor command (menu, settings, XP, themes, doctor)"
 mkdir -p "$PREFIX/bin" "$HOME/.termux" "$HOME/.config/anchestor"
 cat > "$PREFIX/bin/anchestor" <<'ANCHESTOR_EOF'
 #!/data/data/com.termux/files/usr/bin/bash
-# anchestor — SUPREME EDITION manager
+# anchestor — GODLY EDITION manager
+case "$(locale charmap 2>/dev/null)" in UTF-8|utf8) ;; *) export LC_ALL=C.UTF-8 2>/dev/null ;; esac
 PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
 R='\033[38;2;229;72;77m'; G='\033[38;2;245;201;123m'
 D='\033[38;2;138;115;120m'; GRN='\033[38;5;114m'; B='\033[1m'; X='\033[0m'
@@ -359,6 +499,10 @@ gradient() {
 ANCHESTOR_NAME="Ash"; ANCHESTOR_GITHUB=""; ANCHESTOR_CITY="Rangpur"
 ANCHESTOR_THEME="crimson"; ANCHESTOR_FONT="jetbrains"
 ANCHESTOR_STARTUP="banner"; ANCHESTOR_KEYS="emacs"
+ANCHESTOR_PROMPT="full"; ANCHESTOR_ART="moon"; ANCHESTOR_EXTRA_KEYS="full"
+ANCHESTOR_AUTO_TMUX="off"; ANCHESTOR_CURSOR="bar"; ANCHESTOR_BELL="ignore"
+ANCHESTOR_SCROLLBACK="20000"; ANCHESTOR_ANIMATION="on"
+ANCHESTOR_NOTIFICATIONS="on"; ANCHESTOR_QUOTE="on"; ANCHESTOR_XP="on"
 ANCHESTOR_ACCENT="E5484D"; ANCHESTOR_BG="0F0405"
 ANCHESTOR_SECONDARY="F5C97B"; ANCHESTOR_FG="F5E9E7"
 PROFILE_FILE="$HOME/.config/anchestor/profile"
@@ -375,6 +519,17 @@ save_profile() {
     printf 'ANCHESTOR_FONT=%q\n' "$ANCHESTOR_FONT"
     printf 'ANCHESTOR_STARTUP=%q\n' "$ANCHESTOR_STARTUP"
     printf 'ANCHESTOR_KEYS=%q\n' "$ANCHESTOR_KEYS"
+    printf 'ANCHESTOR_PROMPT=%q\n' "${ANCHESTOR_PROMPT:-full}"
+    printf 'ANCHESTOR_ART=%q\n' "${ANCHESTOR_ART:-moon}"
+    printf 'ANCHESTOR_EXTRA_KEYS=%q\n' "${ANCHESTOR_EXTRA_KEYS:-full}"
+    printf 'ANCHESTOR_AUTO_TMUX=%q\n' "${ANCHESTOR_AUTO_TMUX:-off}"
+    printf 'ANCHESTOR_CURSOR=%q\n' "${ANCHESTOR_CURSOR:-bar}"
+    printf 'ANCHESTOR_BELL=%q\n' "${ANCHESTOR_BELL:-ignore}"
+    printf 'ANCHESTOR_SCROLLBACK=%q\n' "${ANCHESTOR_SCROLLBACK:-20000}"
+    printf 'ANCHESTOR_ANIMATION=%q\n' "${ANCHESTOR_ANIMATION:-on}"
+    printf 'ANCHESTOR_NOTIFICATIONS=%q\n' "${ANCHESTOR_NOTIFICATIONS:-on}"
+    printf 'ANCHESTOR_QUOTE=%q\n' "${ANCHESTOR_QUOTE:-on}"
+    printf 'ANCHESTOR_XP=%q\n' "${ANCHESTOR_XP:-on}"
     printf 'ANCHESTOR_ACCENT=%q\n' "$ANCHESTOR_ACCENT"
     printf 'ANCHESTOR_BG=%q\n' "$ANCHESTOR_BG"
     printf 'ANCHESTOR_SECONDARY=%q\n' "$ANCHESTOR_SECONDARY"
@@ -390,6 +545,11 @@ palette_for() {
     midnight)   PAL_ACCENT=7AA2F7; PAL_BG=070B18; PAL_SECONDARY=E0AF68; PAL_FG=DCE6FF ;;
     catppuccin) PAL_ACCENT=F38BA8; PAL_BG=1E1E2E; PAL_SECONDARY=F9E2AF; PAL_FG=CDD6F4 ;;
     dracula)    PAL_ACCENT=BD93F9; PAL_BG=282A36; PAL_SECONDARY=F1FA8C; PAL_FG=F8F8F2 ;;
+    sakura)     PAL_ACCENT=FF8FAB; PAL_BG=140A10; PAL_SECONDARY=FFC2D4; PAL_FG=FCE8EE ;;
+    emerald)    PAL_ACCENT=2EE66B; PAL_BG=04120A; PAL_SECONDARY=B6F09C; PAL_FG=E2F5E4 ;;
+    amber)      PAL_ACCENT=FFB000; PAL_BG=140D02; PAL_SECONDARY=FFD166; PAL_FG=F7ECD2 ;;
+    frost)      PAL_ACCENT=6EE7FF; PAL_BG=06121C; PAL_SECONDARY=A5F3FC; PAL_FG=E6F6FF ;;
+    ultraviolet) PAL_ACCENT=B26BFF; PAL_BG=0D0518; PAL_SECONDARY=FF6BFF; PAL_FG=F0E6FF ;;
     *) return 1 ;;
   esac
 }
@@ -420,6 +580,11 @@ sync_theme_palette() {
   ANCHESTOR_SECONDARY="$PAL_SECONDARY"; ANCHESTOR_FG="$PAL_FG"
   ANCHESTOR_THEME="$1"
   save_profile
+  state_load
+  case ",$THEMES_TRIED," in
+    *",$1,"*) ;;
+    *) THEMES_TRIED="${THEMES_TRIED:+$THEMES_TRIED,}$1"; check_achievements; state_save ;;
+  esac
 }
 
 theme_preview() {
@@ -441,13 +606,13 @@ theme_preview() {
 pick_theme() {
   if command -v fzf >/dev/null 2>&1; then
     local choice
-    choice="$(printf '%s\n' crimson bloodmoon void midnight catppuccin dracula | \
+    choice="$(printf '%s\n' crimson bloodmoon void midnight catppuccin dracula sakura emerald amber frost ultraviolet | \
       fzf --prompt='☾ theme ' --height 60% --layout=reverse --border=rounded \
           --header="current: $ANCHESTOR_THEME" \
           --preview 'anchestor __theme_preview {}' --preview-window=right:55%)"
     [ -n "$choice" ] && write_theme "$choice"
   else
-    echo "Themes: crimson bloodmoon void midnight catppuccin dracula"
+    echo "Themes: crimson bloodmoon void midnight catppuccin dracula sakura emerald amber frost ultraviolet"
     echo "Usage: anchestor theme <name>"
   fi
 }
@@ -455,12 +620,12 @@ pick_theme() {
 pick_font() {
   if command -v fzf >/dev/null 2>&1; then
     local choice
-    choice="$(printf '%s\n' jetbrains fira cascadia hack | \
+    choice="$(printf '%s\n' jetbrains fira cascadia hack victor iosevka ubuntu space | \
       fzf --prompt='☾ font ' --height 40% --layout=reverse --border=rounded \
           --header="current: $ANCHESTOR_FONT")"
     [ -n "$choice" ] && set_font "$choice"
   else
-    echo "Fonts: jetbrains fira cascadia hack"
+    echo "Fonts: jetbrains fira cascadia hack victor iosevka ubuntu space"
     echo "Usage: anchestor font <name>"
   fi
 }
@@ -509,14 +674,14 @@ setup_wizard() {
   ANCHESTOR_GITHUB="$(printf '%s' "$ANS" | tr -cd 'A-Za-z0-9-')"
   ask_one "Your city?" "$ANCHESTOR_CITY"
   ANCHESTOR_CITY="$(printf '%s' "$ANS" | tr -cd 'A-Za-z ._-')"
-  ask_one "Theme (crimson/bloodmoon/void/midnight/catppuccin/dracula)" "$ANCHESTOR_THEME"
+  ask_one "Theme (11 themes — anchestor theme for previews)" "$ANCHESTOR_THEME"
   case "$ANS" in
-    crimson|bloodmoon|void|midnight|catppuccin|dracula) NEW_THEME="$ANS" ;;
+    crimson|bloodmoon|void|midnight|catppuccin|dracula|sakura|emerald|amber|frost|ultraviolet) NEW_THEME="$ANS" ;;
     *) NEW_THEME="$ANCHESTOR_THEME" ;;
   esac
-  ask_one "Font (jetbrains/fira/cascadia/hack)" "$ANCHESTOR_FONT"
+  ask_one "Font (jetbrains/fira/cascadia/hack/victor/iosevka/ubuntu/space)" "$ANCHESTOR_FONT"
   case "$ANS" in
-    jetbrains|fira|cascadia|hack) NEW_FONT="$ANS" ;;
+    jetbrains|fira|cascadia|hack|victor|iosevka|ubuntu|space) NEW_FONT="$ANS" ;;
     *) NEW_FONT="$ANCHESTOR_FONT" ;;
   esac
   ask_one "Startup (banner/intro/minimal/silent)" "$ANCHESTOR_STARTUP"
@@ -527,9 +692,19 @@ setup_wizard() {
   case "$ANS" in
     emacs|vi) ANCHESTOR_KEYS="$ANS" ;;
   esac
+  ask_one "Prompt (full/compact/minimal)" "${ANCHESTOR_PROMPT:-full}"
+  case "$ANS" in full|compact|minimal) ANCHESTOR_PROMPT="$ANS" ;; esac
+  ask_one "Banner art (moon/logo/minimal/random)" "${ANCHESTOR_ART:-moon}"
+  case "$ANS" in moon|logo|minimal|random) ANCHESTOR_ART="$ANS" ;; esac
+  ask_one "Extra keys (full/compact/minimal)" "${ANCHESTOR_EXTRA_KEYS:-full}"
+  case "$ANS" in full|compact|minimal) ANCHESTOR_EXTRA_KEYS="$ANS" ;; esac
+  ask_one "Auto-tmux on open (on/off)" "${ANCHESTOR_AUTO_TMUX:-off}"
+  case "$ANS" in on|off) ANCHESTOR_AUTO_TMUX="$ANS" ;; esac
   exec 3<&-
   save_profile
   apply_startup_to_zshrc
+  apply_termux_props
+  apply_prompt
   [ "$NEW_THEME" != "$ANCHESTOR_THEME" ] && write_theme "$NEW_THEME"
   [ "$NEW_FONT" != "$ANCHESTOR_FONT" ] && set_font "$NEW_FONT"
   printf '\n  %b✓ Anchestor is yours, %s.%b Restart Termux to feel it.\n\n' "$GRN" "$ANCHESTOR_NAME" "$X"
@@ -558,7 +733,12 @@ show_profile() {
   printf '    Theme    %s\n' "$ANCHESTOR_THEME"
   printf '    Font     %s\n' "$ANCHESTOR_FONT"
   printf '    Startup  %s\n' "$ANCHESTOR_STARTUP"
-  printf '    Keys     %s\n\n' "$ANCHESTOR_KEYS"
+  printf '    Keys     %s\n' "$ANCHESTOR_KEYS"
+  printf '    Prompt   %s · Art %s · ExtraKeys %s\n' \
+    "${ANCHESTOR_PROMPT:-full}" "${ANCHESTOR_ART:-moon}" "${ANCHESTOR_EXTRA_KEYS:-full}"
+  state_load
+  printf '    Level    %s — %s · %s XP · %s day streak\n\n' \
+    "$(level_for_xp "$XP")" "$(level_title "$(level_for_xp "$XP")")" "$XP" "$STREAK"
 }
 
 menu() {
@@ -580,6 +760,16 @@ menu() {
     "♺ Cleaner — caches + sizes|clean"
     "⤓ Backup configs|backup"
     "↺  Restore backup|restore"
+    "⚙  Settings center — every dial|settings"
+    "✦ Stats — level, streak, achievements|stats"
+    "◷  Clock — big digits|clock"
+    "▦ Calendar + quote|calendar"
+    "☾ Moon phase|moon"
+    "✦ Starfield|stars"
+    "➜ New project — scaffold|new"
+    "⌨  Alias manager|alias"
+    "⎇ Smart commit|commit"
+    "⤓ Serve folder + QR|serve"
     "⚙  Setup wizard|setup"
     "⌨  Keys cheat sheet|keys"
     "☂  Crimson rain|matrix"
@@ -589,7 +779,7 @@ menu() {
   if command -v fzf >/dev/null 2>&1; then
     choice="$(printf '%s\n' "${actions[@]}" | cut -d'|' -f1 | \
       fzf --prompt='☾ anchestor ' --height 70% --layout=reverse --border=rounded \
-          --header="$(greeting), $ANCHESTOR_NAME · theme $ANCHESTOR_THEME · font $ANCHESTOR_FONT")"
+          --header="$(greeting), $ANCHESTOR_NAME · Lv$(state_load; level_for_xp "$XP") · theme $ANCHESTOR_THEME · $ANCHESTOR_FONT")"
     [ -z "$choice" ] && return 0
     local line
     for line in "${actions[@]}"; do
@@ -722,7 +912,8 @@ todo_cmd() {
       case "$target" in ''|*[!0-9]*) echo "Usage: anchestor todo done <number>"; return 1 ;; esac
       tmp="$(mktemp)"
       awk -v n="$target" 'NR==n{sub(/^\[ \]/,"[x]")} {print}' "$TODO_FILE" > "$tmp" && mv "$tmp" "$TODO_FILE"
-      printf '  %b✓ done, %s.%b\n' "$GRN" "$ANCHESTOR_NAME" "$X" ;;
+      printf '  %b✓ done, %s.%b\n' "$GRN" "$ANCHESTOR_NAME" "$X"
+      state_load; TODOS_DONE=$((TODOS_DONE + 1)); state_save; xp_add 10 ;;
     clear)
       local tmp; tmp="$(mktemp)"
       grep -v '^\[x\]' "$TODO_FILE" > "$tmp" || true
@@ -785,6 +976,8 @@ focus_timer() {
   trap - INT
   printf '\r  \033[38;5;114m%s\033[0m done — %s min of %s. Well done, %s.\n\n' \
     "$(printf '█%.0s' $(seq 1 $width))" "$minutes" "$label" "$ANCHESTOR_NAME"
+  state_load; FOCUS_MINUTES=$((FOCUS_MINUTES + minutes)); state_save
+  xp_add $((minutes * 2))
   command -v termux-vibrate >/dev/null 2>&1 && termux-vibrate -d 400 2>/dev/null
   command -v termux-notification >/dev/null 2>&1 && \
     termux-notification --title "Anchestor focus done" \
@@ -856,6 +1049,7 @@ backup_configs() {
   if tar czf "$dest" -C "$HOME" "${items[@]}" 2>/dev/null; then
     printf '  %b✓ Backup saved:%b %s (%s)\n' "$GRN" "$X" "$dest" \
       "$(du -h "$dest" | cut -f1)"
+    state_load; LAST_BACKUP_DAY="$(date +%F)"; state_save; xp_add 5
   else
     echo "Backup failed."
     return 1
@@ -922,6 +1116,702 @@ doctor_fix() {
   done
   [ -f "$HOME/.termux/font.ttf" ] || set_font "$ANCHESTOR_FONT"
   doctor
+}
+
+
+# ============================================================
+#  GODLY layer — settings center, XP/levels/streak/achievements,
+#  banner art, clock/calendar/moon/stars, project scaffolder,
+#  aliases, smart commit, serve+QR, music, export/import
+# ============================================================
+ANCHESTOR_VERSION="5.0 GODLY"
+STATE_FILE="$HOME/.config/anchestor/state"
+XP=0; COMMANDS_RUN=0; STREAK=0; LAST_DAY=""; FOCUS_MINUTES=0
+TODOS_DONE=0; ACHIEVEMENTS=""; THEMES_TRIED=""; LAST_BACKUP_DAY=""
+
+state_load() {
+  [ -f "$STATE_FILE" ] && . "$STATE_FILE" 2>/dev/null
+  XP="${XP:-0}"; COMMANDS_RUN="${COMMANDS_RUN:-0}"; STREAK="${STREAK:-0}"
+  FOCUS_MINUTES="${FOCUS_MINUTES:-0}"; TODOS_DONE="${TODOS_DONE:-0}"
+}
+state_save() {
+  mkdir -p "$HOME/.config/anchestor"
+  {
+    printf 'XP=%q\n' "$XP"
+    printf 'COMMANDS_RUN=%q\n' "$COMMANDS_RUN"
+    printf 'STREAK=%q\n' "$STREAK"
+    printf 'LAST_DAY=%q\n' "$LAST_DAY"
+    printf 'FOCUS_MINUTES=%q\n' "$FOCUS_MINUTES"
+    printf 'TODOS_DONE=%q\n' "$TODOS_DONE"
+    printf 'ACHIEVEMENTS=%q\n' "$ACHIEVEMENTS"
+    printf 'THEMES_TRIED=%q\n' "$THEMES_TRIED"
+    printf 'LAST_BACKUP_DAY=%q\n' "$LAST_BACKUP_DAY"
+  } > "$STATE_FILE"
+}
+level_for_xp() {
+  local xp="${1:-0}" lvl=1
+  while [ "$xp" -ge $((50 * lvl * lvl)) ]; do lvl=$((lvl + 1)); done
+  echo "$lvl"
+}
+level_title() {
+  case "$1" in
+    1) echo "Newbie" ;; 2) echo "Wanderer" ;; 3) echo "Moonwalker" ;;
+    4) echo "Night Owl" ;; 5) echo "Crimson Adept" ;; 6) echo "Shadow Coder" ;;
+    7) echo "Moon Knight" ;; 8) echo "Eclipse" ;; 9) echo "Shattered Moon" ;;
+    10) echo "Anchestor Prime" ;; 11) echo "Voidwalker" ;; 12) echo "Godly" ;;
+    13) echo "Beyond Godly" ;; 14) echo "MAXIMUM" ;; *) echo "MAXIMUM+" ;;
+  esac
+}
+xp_bar() {
+  local xp="${1:-0}" width="${2:-20}" lvl cur next filled bar="" i
+  lvl="$(level_for_xp "$xp")"
+  cur=$((50 * (lvl - 1) * (lvl - 1)))
+  next=$((50 * lvl * lvl))
+  filled=$(( (xp - cur) * width / (next - cur) ))
+  for ((i = 0; i < width; i++)); do
+    if [ "$i" -lt "$filled" ]; then bar="${bar}█"; else bar="${bar}░"; fi
+  done
+  printf '%s' "$bar"
+}
+unlock() {
+  # unlock <id> <name>
+  case ",$ACHIEVEMENTS," in
+    *",$1,"*) return 0 ;;
+  esac
+  ACHIEVEMENTS="${ACHIEVEMENTS:+$ACHIEVEMENTS,}$1"
+  XP=$((XP + 50))
+  printf '\n  %b✦ ACHIEVEMENT UNLOCKED%b %b%s%b %b+50 XP%b\n' \
+    "$G" "$X" "$B" "$2" "$X" "$D" "$X"
+  if [ "${ANCHESTOR_NOTIFICATIONS:-on}" = "on" ] && \
+     command -v termux-notification >/dev/null 2>&1; then
+    termux-notification --title "Anchestor achievement" \
+      --content "$2 unlocked, $ANCHESTOR_NAME" >/dev/null 2>&1 &
+  fi
+}
+check_achievements() {
+  [ "$COMMANDS_RUN" -ge 10 ] && unlock first_steps "First Steps — 10 commands"
+  [ "$COMMANDS_RUN" -ge 100 ] && unlock centurion "Centurion — 100 commands"
+  [ "$COMMANDS_RUN" -ge 1000 ] && unlock thousand "Thousand Blades — 1000 commands"
+  [ "$COMMANDS_RUN" -ge 10000 ] && unlock ten_k "MAXIMUM Grind — 10000 commands"
+  [ "$STREAK" -ge 3 ] && unlock streak3 "Warming Up — 3 day streak"
+  [ "$STREAK" -ge 7 ] && unlock streak7 "Unbroken — 7 day streak"
+  [ "$STREAK" -ge 30 ] && unlock streak30 "Eternal Moon — 30 day streak"
+  [ "$FOCUS_MINUTES" -ge 25 ] && unlock focus_first "Deep Work — first focus session"
+  [ "$FOCUS_MINUTES" -ge 500 ] && unlock focus_500 "Monk Mode — 500 focus minutes"
+  [ "$TODOS_DONE" -ge 10 ] && unlock todo10 "Getting Things Done — 10 todos"
+  [ "$TODOS_DONE" -ge 50 ] && unlock todo50 "Todo Slayer — 50 todos"
+  local theme_count=0
+  [ -n "$THEMES_TRIED" ] && theme_count="$(printf '%s' "$THEMES_TRIED" | tr ',' '\n' | wc -l | tr -d ' ')"
+  [ "$theme_count" -ge 5 ] && unlock theme_hopper "Chameleon — tried 5 themes"
+  [ "$theme_count" -ge 11 ] && unlock theme_all "Every Moon — tried all 11 themes"
+  local hour; hour=$((10#$(date +%H)))
+  [ "$hour" -lt 4 ] && unlock night_owl "Night Owl — coding past midnight"
+}
+xp_add() {
+  [ "${ANCHESTOR_XP:-on}" = "on" ] || return 0
+  state_load
+  local before; before="$(level_for_xp "$XP")"
+  XP=$((XP + ${1:-1}))
+  check_achievements
+  local after; after="$(level_for_xp "$XP")"
+  state_save
+  if [ "$after" -gt "$before" ]; then
+    printf '\n  %b☾ LEVEL UP, %s!%b Level %s — %s\n\n' \
+      "$G" "$ANCHESTOR_NAME" "$X" "$after" "$(level_title "$after")"
+    command -v termux-vibrate >/dev/null 2>&1 && termux-vibrate -d 200 2>/dev/null
+  fi
+}
+touch_streak() {
+  state_load
+  local today yesterday
+  today="$(date +%F)"
+  yesterday="$(date -d yesterday +%F 2>/dev/null || date -v-1d +%F 2>/dev/null || echo "")"
+  if [ "$LAST_DAY" != "$today" ]; then
+    if [ "$LAST_DAY" = "$yesterday" ]; then
+      STREAK=$((STREAK + 1))
+    else
+      STREAK=1
+    fi
+    LAST_DAY="$today"
+    XP=$((XP + 25))
+    check_achievements
+    state_save
+  fi
+}
+battery_pct() {
+  command -v termux-battery-status >/dev/null 2>&1 || return 1
+  timeout 2 termux-battery-status 2>/dev/null | \
+    grep -o '"percentage": [0-9]*' | grep -o '[0-9]*' | head -1
+}
+bar_pct() {
+  # bar_pct <percent> <width>
+  local pct="${1:-0}" width="${2:-16}" filled bar="" i
+  case "$pct" in ''|*[!0-9]*) pct=0 ;; esac
+  [ "$pct" -gt 100 ] && pct=100
+  filled=$((pct * width / 100))
+  for ((i = 0; i < width; i++)); do
+    if [ "$i" -lt "$filled" ]; then bar="${bar}█"; else bar="${bar}░"; fi
+  done
+  printf '%s' "$bar"
+}
+quote_of_day() {
+  local quotes=(
+    "Ship it. Perfect is the enemy of deployed."
+    "The moon does not ask permission to rise."
+    "Read the error. The error is the documentation."
+    "Small commits, big moons."
+    "Discipline beats motivation on the days motivation sleeps in."
+    "Your future self is watching you right now through memories."
+    "Make it work, make it right, make it beautiful — in that order."
+    "Every expert was once a beginner who refused to quit."
+    "Code like the next person to read it is you at 3am."
+    "Consistency is a superpower disguised as boring."
+    "The terminal rewards the curious."
+    "Break it, learn it, rebuild it better."
+    "Focus is saying no to a hundred good ideas."
+    "Debugging is just detective work with stack traces."
+    "Own your tools and they will never own you."
+    "One more commit. Then sleep. Probably."
+    "Shattered moons still shine."
+    "Write the README you wish existed."
+    "Slow is smooth, smooth is fast."
+    "The best time to start was yesterday. Second best: now."
+    "Grind in silence, deploy in public."
+    "Curiosity compounds like interest."
+    "Your setup is your sword. Sharpen it daily."
+    "MAXIMUM is a direction, not a destination."
+  )
+  local idx=$(( 10#$(date +%j) % ${#quotes[@]} ))
+  printf '%s' "${quotes[$idx]}"
+}
+
+# ----- banner art -----
+art_moon() {
+  printf '  %b        _.._%b\n' "$G" "$X"
+  printf '  %b      .:::::.%b     %b✦%b\n' "$G" "$X" "$D" "$X"
+  printf '  %b     ::::::::%b\n' "$R" "$X"
+  printf '  %b     ::::::::  %b✦%b\n' "$R" "$D" "$X"
+  printf '  %b     %s::::::%s%b\n' "$R" "'" "'" "$X"
+  printf '  %b       %s..%s%b   %b☾ shattered, still shining%b\n' "$G" "''" "''" "$X" "$D" "$X"
+}
+art_logo() {
+  if command -v figlet >/dev/null 2>&1; then
+    figlet -f small "$ANCHESTOR_NAME" 2>/dev/null | sed 's/^/  /' | head -6
+  else
+    printf '  '
+    gradient "$(printf '%s' "$ANCHESTOR_NAME" | tr '[:lower:]' '[:upper:]' | sed 's/./& /g')"
+    printf '\n'
+  fi
+}
+banner_art() {
+  case "${ANCHESTOR_ART:-moon}" in
+    logo) art_logo ;;
+    minimal) printf '  %b☾%b\n' "$R" "$X" ;;
+    random)
+      case $(( 10#$(date +%j) % 3 )) in
+        0) art_moon ;; 1) art_logo ;; *) printf '  %b☾%b\n' "$R" "$X" ;;
+      esac ;;
+    *) art_moon ;;
+  esac
+}
+
+# ----- settings center -----
+SETTING_KEYS="theme font startup keys prompt art cursor bell extra-keys scrollback animation notifications auto-tmux quote xp"
+setting_value() {
+  case "$1" in
+    theme) echo "$ANCHESTOR_THEME" ;; font) echo "$ANCHESTOR_FONT" ;;
+    startup) echo "$ANCHESTOR_STARTUP" ;; keys) echo "$ANCHESTOR_KEYS" ;;
+    prompt) echo "${ANCHESTOR_PROMPT:-full}" ;; art) echo "${ANCHESTOR_ART:-moon}" ;;
+    cursor) echo "${ANCHESTOR_CURSOR:-bar}" ;; bell) echo "${ANCHESTOR_BELL:-ignore}" ;;
+    extra-keys) echo "${ANCHESTOR_EXTRA_KEYS:-full}" ;;
+    scrollback) echo "${ANCHESTOR_SCROLLBACK:-20000}" ;;
+    animation) echo "${ANCHESTOR_ANIMATION:-on}" ;;
+    notifications) echo "${ANCHESTOR_NOTIFICATIONS:-on}" ;;
+    auto-tmux) echo "${ANCHESTOR_AUTO_TMUX:-off}" ;;
+    quote) echo "${ANCHESTOR_QUOTE:-on}" ;; xp) echo "${ANCHESTOR_XP:-on}" ;;
+  esac
+}
+setting_options() {
+  case "$1" in
+    theme) echo "crimson bloodmoon void midnight catppuccin dracula sakura emerald amber frost ultraviolet" ;;
+    font) echo "jetbrains fira cascadia hack victor iosevka ubuntu space" ;;
+    startup) echo "banner intro minimal silent" ;;
+    keys) echo "emacs vi" ;;
+    prompt) echo "full compact minimal" ;;
+    art) echo "moon logo minimal random" ;;
+    cursor) echo "bar block underline" ;;
+    bell) echo "ignore vibrate beep" ;;
+    extra-keys) echo "full compact minimal" ;;
+    scrollback) echo "5000 10000 20000 50000 100000" ;;
+    animation|notifications|auto-tmux|quote|xp) echo "on off" ;;
+  esac
+}
+apply_termux_props() {
+  mkdir -p "$HOME/.termux"
+  local keys_line
+  case "${ANCHESTOR_EXTRA_KEYS:-full}" in
+    compact) keys_line="extra-keys = [['ESC','TAB','CTRL','ALT','LEFT','DOWN','UP','RIGHT']]" ;;
+    minimal) keys_line="extra-keys = [['ESC','CTRL','ALT','TAB']]" ;;
+    *) keys_line="extra-keys = [['ESC','|','/','HOME','UP','END','PGUP'],['TAB','CTRL','ALT','LEFT','DOWN','RIGHT','PGDN']]" ;;
+  esac
+  {
+    printf '# Anchestor GODLY — %s\n' "$ANCHESTOR_NAME"
+    printf '%s\n' "$keys_line"
+    printf 'terminal-cursor-style = %s\n' "${ANCHESTOR_CURSOR:-bar}"
+    printf 'terminal-cursor-blink-rate = 500\n'
+    printf 'terminal-transcript-rows = %s\n' "${ANCHESTOR_SCROLLBACK:-20000}"
+    printf 'bell-character = %s\n' "${ANCHESTOR_BELL:-ignore}"
+    printf 'use-black-ui = false\n'
+  } > "$HOME/.termux/termux.properties"
+  command -v termux-reload-settings >/dev/null 2>&1 && termux-reload-settings
+}
+apply_prompt() {
+  mkdir -p "$HOME/.config"
+  local a="#${ANCHESTOR_ACCENT}" s="#${ANCHESTOR_SECONDARY}"
+  case "${ANCHESTOR_PROMPT:-full}" in
+    compact)
+      cat > "$HOME/.config/starship.toml" <<EOF2
+# Starship compact — Anchestor GODLY
+add_newline = false
+format = "[\$directory\$git_branch\$git_status](\$style) [➜](bold $a) "
+[directory]
+style = "bold $s"
+format = "[ \$path](\$style) "
+truncation_length = 2
+truncate_to_repo = true
+home_symbol = "⌂"
+[git_branch]
+symbol = " "
+style = "bold #E879A6"
+format = "[\$symbol \$branch](\$style) "
+[git_status]
+style = "#FF6B6F"
+format = "([\$all_status\$ahead_behind](\$style) )"
+[character]
+success_symbol = ""
+error_symbol = "[✘](bold #FF3B30) "
+EOF2
+      ;;
+    minimal)
+      cat > "$HOME/.config/starship.toml" <<EOF2
+# Starship minimal — Anchestor GODLY
+add_newline = false
+format = "[\$directory](\$style)[☾](bold $a) "
+[directory]
+style = "$s"
+format = "[\$path](\$style) "
+truncation_length = 1
+home_symbol = "⌂"
+[character]
+success_symbol = ""
+error_symbol = "[✘](bold #FF3B30) "
+EOF2
+      ;;
+    *)
+      # full prompt is regenerated by the installer; keep existing file
+      [ -f "$HOME/.config/starship.toml" ] || apply_prompt_compact_fallback
+      ;;
+  esac
+}
+apply_prompt_compact_fallback() {
+  ANCHESTOR_PROMPT="compact" apply_prompt
+  ANCHESTOR_PROMPT="full"
+}
+set_setting() {
+  local key="$1" value="$2" options opt valid=0
+  options="$(setting_options "$key")"
+  [ -z "$options" ] && { echo "Unknown setting: $key"; echo "Settings: $SETTING_KEYS"; return 1; }
+  for opt in $options; do [ "$opt" = "$value" ] && valid=1; done
+  [ "$valid" = "0" ] && { echo "Invalid value '$value' for $key. Options: $options"; return 1; }
+  case "$key" in
+    theme) write_theme "$value"; return $? ;;
+    font) set_font "$value"; return $? ;;
+    startup) ANCHESTOR_STARTUP="$value"; save_profile; apply_startup_to_zshrc ;;
+    keys) ANCHESTOR_KEYS="$value"; save_profile; apply_startup_to_zshrc ;;
+    prompt) ANCHESTOR_PROMPT="$value"; save_profile; apply_prompt ;;
+    art) ANCHESTOR_ART="$value"; save_profile ;;
+    cursor) ANCHESTOR_CURSOR="$value"; save_profile; apply_termux_props ;;
+    bell) ANCHESTOR_BELL="$value"; save_profile; apply_termux_props ;;
+    extra-keys) ANCHESTOR_EXTRA_KEYS="$value"; save_profile; apply_termux_props ;;
+    scrollback) ANCHESTOR_SCROLLBACK="$value"; save_profile; apply_termux_props ;;
+    animation) ANCHESTOR_ANIMATION="$value"; save_profile ;;
+    notifications) ANCHESTOR_NOTIFICATIONS="$value"; save_profile ;;
+    auto-tmux) ANCHESTOR_AUTO_TMUX="$value"; save_profile ;;
+    quote) ANCHESTOR_QUOTE="$value"; save_profile ;;
+    xp) ANCHESTOR_XP="$value"; save_profile ;;
+  esac
+  printf '  %b✓%b %s = %s\n' "$GRN" "$X" "$key" "$value"
+}
+settings_list() {
+  printf '\n  %b☾ Anchestor settings%b %b· %s%b\n\n' "$R" "$X" "$D" "$ANCHESTOR_NAME" "$X"
+  local key
+  for key in $SETTING_KEYS; do
+    printf '    %-14s %b%s%b %b(%s)%b\n' "$key" "$G" "$(setting_value "$key")" "$X" \
+      "$D" "$(setting_options "$key")" "$X"
+  done
+  printf '\n  Change: anchestor set <key> <value> · or anchestor settings\n\n'
+}
+settings_menu() {
+  while true; do
+    local key value
+    if command -v fzf >/dev/null 2>&1; then
+      key="$(for k in $SETTING_KEYS; do printf '%s = %s\n' "$k" "$(setting_value "$k")"; done | \
+        fzf --prompt='☾ settings ' --height 70% --layout=reverse --border=rounded \
+            --header="Anchestor settings — $ANCHESTOR_NAME · Esc to exit" | cut -d' ' -f1)"
+      [ -z "$key" ] && return 0
+      value="$(setting_options "$key" | tr ' ' '\n' | \
+        fzf --prompt="☾ $key " --height 50% --layout=reverse --border=rounded \
+            --header="current: $(setting_value "$key")")"
+      [ -n "$value" ] && set_setting "$key" "$value"
+    else
+      settings_list
+      printf '  Setting to change (blank to exit): '
+      IFS= read -r key || key=""
+      [ -z "$key" ] && return 0
+      printf '  Options: %s\n  New value: ' "$(setting_options "$key")"
+      IFS= read -r value || value=""
+      [ -n "$value" ] && set_setting "$key" "$value"
+    fi
+  done
+}
+
+# ----- stats / achievements -----
+stats_cmd() {
+  touch_streak
+  state_load
+  local lvl; lvl="$(level_for_xp "$XP")"
+  printf '\n  %b☾ %s%b %b· Level %s — %s%b\n\n' \
+    "$R" "$ANCHESTOR_NAME" "$X" "$G" "$lvl" "$(level_title "$lvl")" "$X"
+  printf '    XP         %b%s%b %s XP\n' "$R" "$(xp_bar "$XP" 24)" "$X" "$XP"
+  printf '    Streak     %s day(s)\n' "$STREAK"
+  printf '    Commands   %s\n' "$COMMANDS_RUN"
+  printf '    Focus      %s minutes\n' "$FOCUS_MINUTES"
+  printf '    Todos done %s\n' "$TODOS_DONE"
+  printf '\n  %bAchievements%b\n' "$G" "$X"
+  local defs=(
+    "first_steps|First Steps|10 commands" "centurion|Centurion|100 commands"
+    "thousand|Thousand Blades|1000 commands" "ten_k|MAXIMUM Grind|10000 commands"
+    "streak3|Warming Up|3 day streak" "streak7|Unbroken|7 day streak"
+    "streak30|Eternal Moon|30 day streak" "focus_first|Deep Work|25 focus minutes"
+    "focus_500|Monk Mode|500 focus minutes" "todo10|Getting Things Done|10 todos"
+    "todo50|Todo Slayer|50 todos" "theme_hopper|Chameleon|try 5 themes"
+    "theme_all|Every Moon|try all 11 themes" "night_owl|Night Owl|code past midnight"
+  )
+  local def id name desc
+  for def in "${defs[@]}"; do
+    id="${def%%|*}"; name="$(printf '%s' "$def" | cut -d'|' -f2)"; desc="${def##*|}"
+    case ",$ACHIEVEMENTS," in
+      *",$id,"*) printf '    %b✦%b %-22s %b%s%b\n' "$G" "$X" "$name" "$D" "$desc" "$X" ;;
+      *) printf '    %b·%b %-22s %b%s%b\n' "$D" "$X" "$name" "$D" "$desc" "$X" ;;
+    esac
+  done
+  printf '\n'
+}
+
+# ----- clock / calendar / moon / stars -----
+clock_cmd() {
+  local glyphs=(
+    " ### |#   #|#   #|#   #| ### "
+    "  #  | ##  |  #  |  #  |#####"
+    " ### |#   #|   ##|  #  |#####"
+    " ### |#   #|  ## |#   #| ### "
+    "   # |  ## | # # |#####|   # "
+    "#####|#    |#### |    #|#### "
+    " ### |#    |#### |#   #| ### "
+    "#####|    #|   # |  #  |  #  "
+    " ### |#   #| ### |#   #| ### "
+    " ### |#   #| ####|    #| ### "
+  )
+  draw_clock() {
+    local t row d out glyph
+    t="$(date +%H%M%S)"
+    printf '\n  %b☾ %s%b %b· %s%b\n\n' "$R" "$ANCHESTOR_NAME" "$X" "$D" "$(date '+%a %d %b %Y')" "$X"
+    for row in 0 1 2 3 4; do
+      out=""
+      local pos
+      for pos in 0 1 2 3 4 5; do
+        d="${t:$pos:1}"
+        glyph="$(printf '%s' "${glyphs[$d]}" | cut -d'|' -f$((row + 1)))"
+        out="${out}${glyph} "
+        if [ "$pos" = "1" ] || [ "$pos" = "3" ]; then
+          case "$row" in 1|3) out="${out} # " ;; *) out="${out}   " ;; esac
+        fi
+      done
+      printf '  %b%s%b\n' "$R" "${out//#/█}" "$X"
+    done
+    printf '\n'
+  }
+  if [ "${1:-}" = "--once" ]; then draw_clock; return 0; fi
+  printf '  %bCtrl-C to exit%b\n' "$D" "$X"
+  while true; do
+    clear 2>/dev/null
+    draw_clock
+    sleep 1
+  done
+}
+calendar_cmd() {
+  touch_streak; state_load
+  printf '\n  %b☾ %s%b %b· streak %s day(s) · Level %s%b\n\n' \
+    "$R" "$(date '+%B %Y')" "$X" "$D" "$STREAK" "$(level_for_xp "$XP")" "$X"
+  if command -v cal >/dev/null 2>&1; then
+    cal | sed "s/\\b$(date +%-d)\\b/$(printf '\\033[1;38;2;229;72;77m')$(date +%-d)$(printf '\\033[0m')/" | sed 's/^/  /'
+  else
+    date '+  Today: %A %d %B %Y'
+  fi
+  printf '\n  %b“%s”%b\n\n' "$D" "$(quote_of_day)" "$X"
+}
+moon_cmd() {
+  # phase from a known new moon: 2000-01-06 18:14 UTC, synodic 29.53059d
+  local now phase age illum name art
+  now="$(date +%s)"
+  age="$(awk -v n="$now" 'BEGIN{d=(n-947182440)/86400; a=d-int(d/29.53059)*29.53059; printf "%.1f", a}')"
+  illum="$(awk -v a="$age" 'BEGIN{pi=3.14159265; printf "%d", (1-cos(2*pi*a/29.53059))/2*100}')"
+  phase="$(awk -v a="$age" 'BEGIN{printf "%d", a/29.53059*8}')"
+  case "$phase" in
+    0) name="New Moon"; art="      _.._\n    .'    '.\n   /        \\\n   \\        /\n    '.    .'\n      ''..''" ;;
+    1) name="Waxing Crescent"; art="      _.._\n    .'  _)'.\n   /   /    \\\n   \\   \\    /\n    '.  ‾).'\n      ''..''" ;;
+    2) name="First Quarter"; art="      _.._\n    .'  ███'.\n   /    ████\\\n   \\    ████/\n    '.  ███.'\n      ''..''" ;;
+    3) name="Waxing Gibbous"; art="      _.._\n    .' █████'.\n   /  ██████\\\n   \\  ██████/\n    '. █████.'\n      ''..''" ;;
+    4) name="Full Moon"; art="      _.._\n    .'█████'.\n   /████████\\\n   \\████████/\n    '.█████.'\n      ''..''" ;;
+    5) name="Waning Gibbous"; art="      _.._\n    .'█████ '.\n   /██████  \\\n   \\██████  /\n    '.█████ .'\n      ''..''" ;;
+    6) name="Last Quarter"; art="      _.._\n    .'███  '.\n   /████    \\\n   \\████    /\n    '.███  .'\n      ''..''" ;;
+    *) name="Waning Crescent"; art="      _.._\n    .'(_  '.\n   /    \\   \\\n   \\    /   /\n    '.(‾  .'\n      ''..''" ;;
+  esac
+  printf '\n  %b☾ Moon over %s%b\n\n' "$R" "$ANCHESTOR_CITY" "$X"
+  printf '%b\n' "$art" | sed 's/^/  /'
+  printf '\n    %b%s%b · %s%% lit · %s days old\n' "$G" "$name" "$X" "$illum" "$age"
+  curl -s --max-time 6 "wttr.in/${ANCHESTOR_CITY}?format=    Moon %m %M · Sunrise %S · Sunset %s\n" 2>/dev/null
+  printf '\n'
+}
+stars_cmd() {
+  local cols rows frame i x y line
+  cols="$(tput cols 2>/dev/null || echo 60)"; rows="$(tput lines 2>/dev/null || echo 20)"
+  [ "$cols" -gt 100 ] && cols=100; [ "$rows" -gt 30 ] && rows=30
+  draw_stars() {
+    local r c out ch
+    for ((r = 0; r < rows - 3; r++)); do
+      out=""
+      for ((c = 0; c < cols; c++)); do
+        if [ $((RANDOM % 90)) -eq 0 ]; then
+          case $((RANDOM % 4)) in
+            0) ch="✦" ;; 1) ch="·" ;; 2) ch="*" ;; *) ch="☾" ;;
+          esac
+          out="${out}${ch}"
+        else
+          out="${out} "
+        fi
+      done
+      printf '%b%s%b\n' "$D" "$out" "$X"
+    done
+  }
+  if [ "${1:-}" = "--once" ]; then draw_stars; return 0; fi
+  printf '  %b☾ starfield — Ctrl-C to exit%b\n' "$D" "$X"
+  while true; do
+    clear 2>/dev/null
+    draw_stars
+    sleep 0.6
+  done
+}
+
+# ----- project scaffolder -----
+new_project() {
+  local template="${1:-}" name="${2:-}"
+  if [ -z "$template" ] || [ -z "$name" ]; then
+    echo "Usage: anchestor new <node|python|web|bash|kotlin> <name>"
+    return 1
+  fi
+  name="$(printf '%s' "$name" | tr -cd 'A-Za-z0-9._-')"
+  local dir="$HOME/projects/$name"
+  [ -e "$dir" ] && { echo "Already exists: $dir"; return 1; }
+  mkdir -p "$dir"
+  case "$template" in
+    node)
+      mkdir -p "$dir/src"
+      cat > "$dir/package.json" <<EOF2
+{
+  "name": "$name",
+  "version": "1.0.0",
+  "description": "$name — built by $ANCHESTOR_NAME",
+  "main": "src/index.js",
+  "scripts": { "start": "node src/index.js", "dev": "node --watch src/index.js" }
+}
+EOF2
+      printf 'console.log("☾ %s is alive");\n' "$name" > "$dir/src/index.js"
+      printf 'node_modules/\n.env\n' > "$dir/.gitignore" ;;
+    python)
+      mkdir -p "$dir/src" "$dir/tests"
+      printf 'def main():\n    print("☾ %s is alive")\n\n\nif __name__ == "__main__":\n    main()\n' "$name" > "$dir/src/main.py"
+      printf '# %s\n' "$name" > "$dir/requirements.txt"
+      printf '__pycache__/\n.venv/\n.env\n' > "$dir/.gitignore" ;;
+    web)
+      mkdir -p "$dir/css" "$dir/js"
+      cat > "$dir/index.html" <<EOF2
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>$name</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <h1>☾ $name</h1>
+  <script src="js/main.js"></script>
+</body>
+</html>
+EOF2
+      printf 'body { background: #0F0405; color: #F5E9E7; font-family: sans-serif; }\n' > "$dir/css/style.css"
+      printf 'console.log("☾ %s");\n' "$name" > "$dir/js/main.js" ;;
+    bash)
+      printf '#!/data/data/com.termux/files/usr/bin/bash\n# %s — %s\necho "☾ %s"\n' \
+        "$name" "$ANCHESTOR_NAME" "$name" > "$dir/$name.sh"
+      chmod +x "$dir/$name.sh" ;;
+    kotlin)
+      mkdir -p "$dir/src/main/kotlin"
+      printf 'fun main() {\n    println("☾ %s is alive")\n}\n' "$name" > "$dir/src/main/kotlin/Main.kt" ;;
+    *) echo "Templates: node python web bash kotlin"; rm -rf "$dir"; return 1 ;;
+  esac
+  printf '# %s\n\nBuilt by %s · Anchestor GODLY\n' "$name" "$ANCHESTOR_NAME" > "$dir/README.md"
+  if command -v git >/dev/null 2>&1; then
+    git -C "$dir" init -q 2>/dev/null
+    git -C "$dir" add -A 2>/dev/null
+    git -C "$dir" -c user.name="$ANCHESTOR_NAME" commit -qm "☾ $name: first commit" 2>/dev/null
+  fi
+  printf '  %b✓%b %s project created: %s\n' "$GRN" "$X" "$template" "$dir"
+  printf '  Open it: anchestor project  (or cd %s)\n' "$dir"
+  xp_add 20
+}
+
+# ----- alias manager -----
+alias_cmd() {
+  local file="$HOME/.zshrc.local"
+  touch "$file"
+  case "${1:-list}" in
+    add)
+      local name="${2:-}"; shift 2 2>/dev/null || true
+      [ -z "$name" ] || [ -z "${*:-}" ] && { echo "Usage: anchestor alias add <name> <command>"; return 1; }
+      name="$(printf '%s' "$name" | tr -cd 'A-Za-z0-9_-')"
+      sed -i "/^alias $name=/d" "$file"
+      printf "alias %s='%s'\n" "$name" "$*" >> "$file"
+      printf '  %b✓%b alias %s -> %s (restart shell or: source ~/.zshrc.local)\n' "$GRN" "$X" "$name" "$*" ;;
+    remove|rm)
+      sed -i "/^alias ${2:-}=/d" "$file"
+      echo "Removed alias: ${2:-}" ;;
+    *)
+      printf '\n  %b☾ %s aliases%b\n\n' "$R" "$ANCHESTOR_NAME" "$X"
+      grep '^alias ' "$file" | sed 's/^/    /' || echo "    none yet — anchestor alias add <name> <command>"
+      printf '\n' ;;
+  esac
+}
+
+# ----- smart commit -----
+commit_cmd() {
+  git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "Not a git repo."; return 1; }
+  local changed
+  changed="$(git status --porcelain | wc -l | tr -d ' ')"
+  [ "$changed" = "0" ] && { echo "Clean tree — nothing to commit."; return 0; }
+  git status -sb
+  printf '\n  %bChanged files:%b\n' "$G" "$X"
+  git status --porcelain | head -20 | sed 's/^/    /'
+  local type="feat"
+  git status --porcelain | grep -qiE 'test|spec' && type="test"
+  git status --porcelain | grep -qiE '\.md|readme|docs' && type="docs"
+  git status --porcelain | grep -qiE 'fix|bug' && type="fix"
+  printf '\n  Suggested type: %b%s%b\n' "$G" "$type" "$X"
+  printf '  Commit message [%s: update]: ' "$type"
+  local msg
+  IFS= read -r msg || msg=""
+  [ -z "$msg" ] && msg="$type: update"
+  case "$msg" in *": "*) ;; *) msg="$type: $msg" ;; esac
+  git add -A && git commit -m "$msg" && xp_add 10
+}
+
+# ----- serve + QR + music -----
+qr_cmd() {
+  [ -z "${*:-}" ] && { echo "Usage: anchestor qr <text or url>"; return 1; }
+  if command -v qrencode >/dev/null 2>&1; then
+    qrencode -t ANSIUTF8 "$*"
+  else
+    echo "Need qrencode: pkg install qrencode"
+    return 1
+  fi
+}
+serve_cmd() {
+  local port="${1:-8000}" ip
+  ip="$(ip -4 addr show wlan0 2>/dev/null | grep -oE 'inet [0-9.]+' | cut -d' ' -f2 | head -1)"
+  [ -z "$ip" ] && ip="$(hostname -I 2>/dev/null | awk '{print $1}')"
+  printf '\n  %b☾ Anchestor serve%b — %s\n' "$R" "$X" "$PWD"
+  printf '    Local:  http://127.0.0.1:%s\n' "$port"
+  [ -n "$ip" ] && printf '    Phone/LAN: http://%s:%s\n' "$ip" "$port"
+  if [ -n "$ip" ] && command -v qrencode >/dev/null 2>&1; then
+    qrencode -t ANSIUTF8 "http://$ip:$port"
+  fi
+  printf '  %bCtrl-C to stop%b\n\n' "$D" "$X"
+  python3 -m http.server "$port" 2>/dev/null || python -m http.server "$port"
+}
+music_cmd() {
+  command -v termux-media-player >/dev/null 2>&1 || {
+    echo "Need Termux:API app + pkg install termux-api"; return 1; }
+  case "${1:-info}" in
+    play) termux-media-player play "${2:-}" ;;
+    pause) termux-media-player pause ;;
+    resume) termux-media-player play ;;
+    stop) termux-media-player stop ;;
+    info) termux-media-player info ;;
+    *) echo "Usage: anchestor music [play <file>|pause|resume|stop|info]" ;;
+  esac
+}
+
+# ----- export / import / version / selftest -----
+export_cmd() {
+  local dest="${1:-$HOME/storage/downloads/anchestor-profile-$(date +%Y%m%d).tar.gz}"
+  [ -d "$(dirname "$dest")" ] || dest="$HOME/anchestor-profile-$(date +%Y%m%d).tar.gz"
+  tar czf "$dest" -C "$HOME" .config/anchestor/profile .config/anchestor/state \
+    .config/anchestor/todo.txt 2>/dev/null
+  printf '  %b✓%b Anchestor profile exported: %s\n' "$GRN" "$X" "$dest"
+}
+import_cmd() {
+  [ -f "${1:-}" ] || { echo "Usage: anchestor import <anchestor-profile.tar.gz>"; return 1; }
+  tar xzf "$1" -C "$HOME" && printf '  %b✓%b Profile imported. Restart Termux.\n' "$GRN" "$X"
+}
+version_cmd() {
+  state_load
+  printf '\n  %b☾ ANCHESTOR%b %b%s%b\n' "$R" "$X" "$G" "$ANCHESTOR_VERSION" "$X"
+  printf '    Owner    %s\n' "$ANCHESTOR_NAME"
+  printf '    Theme    %s · Font %s · Prompt %s\n' \
+    "$ANCHESTOR_THEME" "$ANCHESTOR_FONT" "${ANCHESTOR_PROMPT:-full}"
+  printf '    Level    %s — %s (%s XP)\n\n' \
+    "$(level_for_xp "$XP")" "$(level_title "$(level_for_xp "$XP")")" "$XP"
+}
+selftest_cmd() {
+  local pass=0 fail=0
+  t() {
+    if eval "$2" >/dev/null 2>&1; then
+      printf '  %b✓%b %s\n' "$GRN" "$X" "$1"; pass=$((pass + 1))
+    else
+      printf '  \033[38;5;221m✗%b %s\n' "$X" "$1"; fail=$((fail + 1))
+    fi
+  }
+  printf '\n  %b☾ anchestor selftest%b\n' "$R" "$X"
+  t "profile loads" "[ -n \"\$ANCHESTOR_NAME\" ]"
+  t "palette resolves" "palette_for \"\$ANCHESTOR_THEME\""
+  t "settings valid" "setting_options theme | grep -qw \"\$ANCHESTOR_THEME\""
+  t "state writable" "state_load && state_save"
+  t "xp curve" "[ \"\$(level_for_xp 0)\" = 1 ] && [ \"\$(level_for_xp 50)\" = 2 ]"
+  t "quote of the day" "[ -n \"\$(quote_of_day)\" ]"
+  t "termux props" "[ -f \"\$HOME/.termux/termux.properties\" ]"
+  t "starship config" "[ -f \"\$HOME/.config/starship.toml\" ]"
+  printf '\n  %b%s passed, %s failed%b\n\n' "$G" "$pass" "$fail" "$X"
+  [ "$fail" = "0" ]
+}
+tmux_status() {
+  state_load
+  local batt
+  batt="$(battery_pct 2>/dev/null)"
+  printf 'Lv%s' "$(level_for_xp "$XP")"
+  [ "$STREAK" -gt 1 ] && printf ' · %sd streak' "$STREAK"
+  [ -n "$batt" ] && printf ' · %s%%' "$batt"
+  printf ' · %s' "$(date +%H:%M)"
 }
 
 write_theme() {
@@ -1065,9 +1955,125 @@ color14=#A4FFFF
 color15=#FFFFFF
 EOF
       ;;
+
+    sakura) cat > "$HOME/.termux/colors.properties" <<'EOF'
+# Sakura Moon — pink, soft + deadly
+background=#140A10
+foreground=#FCE8EE
+cursor=#FF8FAB
+color0=#241019
+color1=#FF8FAB
+color2=#A7E8BD
+color3=#FFC2D4
+color4=#8EC5FF
+color5=#FF6B9D
+color6=#7FE7DC
+color7=#F5D5DE
+color8=#5C3A46
+color9=#FFB3C6
+color10=#C4F5D2
+color11=#FFD6E0
+color12=#B3D9FF
+color13=#FF8FBF
+color14=#A8F0E8
+color15=#FFF0F4
+EOF
+      ;;
+    emerald) cat > "$HOME/.termux/colors.properties" <<'EOF'
+# Emerald Moon — matrix green
+background=#04120A
+foreground=#E2F5E4
+cursor=#2EE66B
+color0=#0A2012
+color1=#FF5C66
+color2=#2EE66B
+color3=#B6F09C
+color4=#4DC3FF
+color5=#C792EA
+color6=#2EE6C8
+color7=#CDE8D2
+color8=#2A4A34
+color9=#FF8A91
+color10=#7DFFA8
+color11=#D8FFB0
+color12=#8AD4FF
+color13=#DDB3FF
+color14=#7DFFE0
+color15=#F0FFF2
+EOF
+      ;;
+    amber) cat > "$HOME/.termux/colors.properties" <<'EOF'
+# Amber Moon — golden hour
+background=#140D02
+foreground=#F7ECD2
+cursor=#FFB000
+color0=#241A08
+color1=#FF6B4A
+color2=#B8E986
+color3=#FFB000
+color4=#6EC3FF
+color5=#FF8FAB
+color6=#4DE3C2
+color7=#EADFC2
+color8=#5C4A26
+color9=#FF9A7A
+color10=#D2F5A9
+color11=#FFD166
+color12=#9AD4FF
+color13=#FFB3C6
+color14=#8FF0DC
+color15=#FFF8E8
+EOF
+      ;;
+    frost) cat > "$HOME/.termux/colors.properties" <<'EOF'
+# Frost Moon — ice blue
+background=#06121C
+foreground=#E6F6FF
+cursor=#6EE7FF
+color0=#0E2233
+color1=#FF7A93
+color2=#7DE8B0
+color3=#FFE29A
+color4=#6EE7FF
+color5=#B79CFF
+color6=#5FF2E0
+color7=#D2EAF5
+color8=#33566B
+color9=#FFA3B5
+color10=#A8F5C8
+color11=#FFF0B8
+color12=#A5F3FC
+color13=#D0BFFF
+color14=#9FFFF2
+color15=#F4FCFF
+EOF
+      ;;
+    ultraviolet) cat > "$HOME/.termux/colors.properties" <<'EOF'
+# Ultraviolet — neon purple void
+background=#0D0518
+foreground=#F0E6FF
+cursor=#B26BFF
+color0=#1B0F30
+color1=#FF4D8D
+color2=#4DFFA6
+color3=#FFE14D
+color4=#7A5CFF
+color5=#FF6BFF
+color6=#4DE8FF
+color7=#DECFF5
+color8=#4A3570
+color9=#FF8FB8
+color10=#8AFFC4
+color11=#FFF08A
+color12=#A88AFF
+color13=#FF9CFF
+color14=#8AF2FF
+color15=#FAF2FF
+EOF
+      ;;
     *)
       echo "Unknown theme: $1"
-      echo "Themes: crimson bloodmoon void midnight catppuccin dracula"
+      echo "Themes: crimson bloodmoon void midnight catppuccin dracula sakura emerald amber frost ultraviolet"
       return 1 ;;
   esac
   sync_theme_palette "$1"
@@ -1082,7 +2088,11 @@ set_font() {
     fira)      zip="FiraCode" ;;
     cascadia)  zip="CascadiaCode" ;;
     hack)      zip="Hack" ;;
-    *) echo "Fonts: jetbrains fira cascadia hack"; return 1 ;;
+    victor)    zip="VictorMono" ;;
+    iosevka)   zip="Iosevka" ;;
+    ubuntu)    zip="UbuntuMono" ;;
+    space)     zip="SpaceMono" ;;
+    *) echo "Fonts: jetbrains fira cascadia hack victor iosevka ubuntu space"; return 1 ;;
   esac
   command -v curl >/dev/null 2>&1 && command -v unzip >/dev/null 2>&1 || {
     echo "Need curl + unzip: pkg install curl unzip"; return 1; }
@@ -1118,24 +2128,44 @@ banner() {
     midnight)   label="ANCHESTOR · MIDNIGHT MOON" ;;
     catppuccin) label="ANCHESTOR · CATPPUCCIN" ;;
     dracula)    label="ANCHESTOR · DRACULA" ;;
+    sakura)     label="ANCHESTOR · SAKURA MOON" ;;
+    emerald)    label="ANCHESTOR · EMERALD MOON" ;;
+    amber)      label="ANCHESTOR · AMBER MOON" ;;
+    frost)      label="ANCHESTOR · FROST MOON" ;;
+    ultraviolet) label="ANCHESTOR · ULTRAVIOLET" ;;
   esac
+  touch_streak
+  state_load
   if [ "${1:-}" = "--minimal" ]; then
     printf '
-  %b☾%b %s, %b%s%b %b· %s%b
+  %b☾%b %s, %b%s%b %b· Lv%s · %sd streak · %s%b
 
 ' \
-      "$R" "$X" "$(greeting)" "$B" "$ANCHESTOR_NAME" "$X" "$D" "$(date '+%H:%M')" "$X"
+      "$R" "$X" "$(greeting)" "$B" "$ANCHESTOR_NAME" "$X" \
+      "$D" "$(level_for_xp "$XP")" "$STREAK" "$(date '+%H:%M')" "$X"
     return 0
   fi
   printf '
-  %b☾%b  ' "$R" "$X"
+'
+  banner_art
+  printf '  '
   gradient "$label"
-  printf '
-  %b%s, %b%s%b' "$D" "$(greeting)" "$B" "$ANCHESTOR_NAME" "$X"
+  printf '  %bGODLY%b
+' "$G" "$X"
+  printf '  %b%s, %b%s%b' "$D" "$(greeting)" "$B" "$ANCHESTOR_NAME" "$X"
   [ -n "$ANCHESTOR_GITHUB" ] && printf ' %b· @%s%b' "$D" "$ANCHESTOR_GITHUB" "$X"
   printf ' %b· %s%b
-
 ' "$D" "$(date '+%a %d %b %Y · %H:%M')" "$X"
+  # level + streak + battery strip
+  local lvl batt
+  lvl="$(level_for_xp "$XP")"
+  printf '  %bLv%s %s%b %b%s%b %b%s XP · %s day streak%b' \
+    "$G" "$lvl" "$(level_title "$lvl")" "$X" "$R" "$(xp_bar "$XP" 16)" "$X" \
+    "$D" "$XP" "$STREAK" "$X"
+  batt="$(battery_pct 2>/dev/null)"
+  [ -n "$batt" ] && printf ' %b· battery %s %s%%%b' "$D" "$(bar_pct "$batt" 8)" "$batt" "$X"
+  printf '
+'
   if command -v fastfetch >/dev/null 2>&1; then
     fastfetch --config "$HOME/.config/fastfetch/config.jsonc" 2>/dev/null || fastfetch
   fi
@@ -1154,21 +2184,37 @@ banner() {
       printf '  %b✦ %s open todo(s) — anchestor todo%b
 ' "$G" "$open_todos" "$X"
   fi
+  # backup reminder when the last snapshot is old
+  local today
+  today="$(date +%F)"
+  if [ -n "$LAST_BACKUP_DAY" ] && [ "$LAST_BACKUP_DAY" != "$today" ]; then
+    local days_old
+    days_old="$(awk -v a="$(date -d "$LAST_BACKUP_DAY" +%s 2>/dev/null || echo 0)" \
+      -v b="$(date +%s)" 'BEGIN{if(a>0) printf "%d", (b-a)/86400; else print 0}')"
+    [ "${days_old:-0}" -ge 7 ] 2>/dev/null && \
+      printf '  %b✦ last backup %s days ago — anchestor backup%b
+' "$G" "$days_old" "$X"
+  fi
+  [ "${ANCHESTOR_QUOTE:-on}" = "on" ] && \
+    printf '  %b“%s”%b
+' "$D" "$(quote_of_day)" "$X"
   local tips=(
     "anchestor — the interactive menu"
+    "anchestor settings — every dial, live"
+    "anchestor stats — level, streak, achievements"
     "anchestor keys — every shortcut in one screen"
     "Ctrl-R — search your whole command history (atuin)"
-    "Ctrl-G — jump to a recent folder, Ctrl-O — open a file"
-    "ff — fuzzy-find a file and open it in Neovim"
-    "anchestor project — editor + terminal + git, one tap"
-    "anchestor grep — live search the whole project"
-    "anchestor focus 25 — deep work timer"
-    "anchestor theme — picker with live previews"
-    "anchestor todo add <text> — capture it before it escapes"
+    "Ctrl-G folder jump · Ctrl-O open file · Alt-M bookmark"
+    "mark <name> here, jump <name> anywhere"
+    "anchestor new node myapp — scaffold a project"
+    "anchestor commit — smart commit helper"
+    "anchestor serve — share this folder + QR code"
+    "anchestor clock / calendar / moon / stars"
+    "anchestor theme — 11 themes, live previews"
+    "anchestor focus 25 — deep work, earn XP"
     "In Neovim: Space is leader, Space ff finds files"
-    "In tmux: Ctrl-B then g pops lazygit over anything"
+    "In tmux: Ctrl-B then a pops the Anchestor menu"
     "anchestor doctor --fix — repairs anything missing"
-    "anchestor backup — snapshot every config"
   )
   local idx=$(( 10#$(date +%j) % ${#tips[@]} ))
   printf '  %b✦ %s%b
@@ -1176,32 +2222,53 @@ banner() {
 }
 
 intro() {
+  if [ "${ANCHESTOR_ANIMATION:-on}" != "on" ]; then banner; return 0; fi
   clear 2>/dev/null
+  # starfield breathes in
+  local i
+  for i in 1 2 3; do
+    stars_cmd --once 2>/dev/null | head -8
+    sleep 0.25
+    clear 2>/dev/null
+  done
   local frames=("☾" "◐" "●" "◑" "☽" "●" "◐" "☾") f
-  printf '\n'
+  printf '
+'
   for f in "${frames[@]}"; do
-    printf '\r  %b%s%b  %bthe moon is rising...%b' "$R" "$f" "$X" "$D" "$X"
+    printf '
+  %b%s%b  %bthe moon is rising...%b' "$R" "$f" "$X" "$D" "$X"
     sleep 0.12
   done
-  printf '\r\033[K\n'
-  local lines=(
-    ' █████╗ ███████╗██╗  ██╗'
-    '██╔══██╗██╔════╝██║  ██║'
-    '███████║███████╗███████║'
-    '██╔══██║╚════██║██╔══██║'
-    '██║  ██║███████║██║  ██║'
-    '╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝'
-  )
-  local shades=("255;59;71" "240;64;74" "229;72;77" "232;121;166" "240;170;140" "245;201;123")
-  local i
-  for i in 0 1 2 3 4 5; do
-    printf '  \033[1;38;2;%sm%s\033[0m\n' "${shades[$i]}" "${lines[$i]}"
-    sleep 0.06
+  printf '
+[K
+'
+  art_moon
+  printf '
+  '
+  gradient "A N C H E S T O R   ·   G O D L Y"
+  printf '
+'
+  # typewriter greeting
+  local msg="$(greeting), $ANCHESTOR_NAME" c
+  printf '  %b' "$D"
+  for ((i = 0; i < ${#msg}; i++)); do
+    printf '%s' "${msg:i:1}"
+    sleep 0.03
   done
-  printf '\n  '
-  gradient "A N C H E S T O R   ·   S U P R E M E"
-  printf '\n  %b%s, %b%s%b' "$D" "$(greeting)" "$B" "$ANCHESTOR_NAME" "$X"
-  printf '\n  %b%s · %s%b\n' "$D" "$(date '+%a %d %b %Y')" "$(uname -m)" "$X"
+  printf '%b
+' "$X"
+  # loading bar
+  local width=30 filled bar
+  for filled in 0 6 12 18 24 30; do
+    bar="$(bar_pct $((filled * 100 / width)) $width)"
+    printf '
+  %b%s%b %bloading your universe...%b' "$R" "$bar" "$X" "$D" "$X"
+    sleep 0.12
+  done
+  printf '
+[K'
+  printf '  %b%s · %s · %s%b
+' "$D" "$(date '+%a %d %b %Y')" "$(uname -m)" "$ANCHESTOR_VERSION" "$X"
   banner
 }
 
@@ -1245,14 +2312,21 @@ EOF
     anchestor focus 25        focus timer          anchestor sys      live dashboard
     anchestor doctor --fix    repair everything    anchestor backup   snapshot configs
     anchestor rename <name>   change your name     anchestor matrix   crimson rain
+    anchestor settings        settings center      anchestor set prompt compact
+    anchestor stats           level + achievements anchestor clock/calendar/moon
+    anchestor new node <name> scaffold project     mark/jump    bookmarks
+    anchestor commit          smart commit         anchestor serve   folder + QR
 EOF
   printf '\n'
 }
 
 doctor() {
   if [ "${1:-}" = "--fix" ]; then doctor_fix; return 0; fi
+  local pass=0 total=0
   check() {
+    total=$((total + 1))
     if eval "$2" >/dev/null 2>&1; then
+      pass=$((pass + 1))
       printf '  %b✓%b %s\n' "$GRN" "$X" "$1"
     else
       printf '  \033[38;5;221m✗%b %s\n' "$X" "$1"
@@ -1283,7 +2357,14 @@ doctor() {
   printf '  %bnvim plugins: %s · treesitter parsers: %s%b\n' "$D" "$plugins" "$parsers" "$X"
   printf '  %bowner: %s · theme: %s · font: %s · startup: %s%b\n' \
     "$D" "$ANCHESTOR_NAME" "$ANCHESTOR_THEME" "$ANCHESTOR_FONT" "$ANCHESTOR_STARTUP" "$X"
-  printf '\n'
+  local pct=0 grade="C"
+  [ "$total" -gt 0 ] && pct=$((pass * 100 / total))
+  if [ "$pct" -ge 95 ]; then grade="S — GODLY"
+  elif [ "$pct" -ge 85 ]; then grade="A"
+  elif [ "$pct" -ge 70 ]; then grade="B"
+  elif [ "$pct" -ge 50 ]; then grade="C"
+  else grade="D — run anchestor doctor --fix"; fi
+  printf '  %bScore: %s/%s (%s%%) · Grade %s%b\n\n' "$G" "$pass" "$total" "$pct" "$grade" "$X"
 }
 
 update_all() {
@@ -1310,7 +2391,32 @@ case "${1:-menu}" in
   __theme_preview) theme_preview "${2:-crimson}" ;;
   banner|fetch) shift; banner "$@" ;;
   intro)   intro ;;
-  god|supreme) intro; doctor ;;
+  god|supreme|godly|max) intro; doctor ;;
+  settings) settings_menu ;;
+  set) shift; set_setting "${1:-}" "${2:-}" ;;
+  get) setting_value "${2:-}" ;;
+  stats|level|achievements) stats_cmd ;;
+  quote) printf '\n  %b“%s”%b\n\n' "$D" "$(quote_of_day)" "$X" ;;
+  clock) shift; clock_cmd "$@" ;;
+  calendar|cal) calendar_cmd ;;
+  moonphase) moon_cmd ;;
+  stars) shift; stars_cmd "$@" ;;
+  new) shift; new_project "$@" ;;
+  alias) shift; alias_cmd "$@" ;;
+  commit) commit_cmd ;;
+  serve) shift; serve_cmd "$@" ;;
+  qr) shift; qr_cmd "$*" ;;
+  music) shift; music_cmd "$@" ;;
+  export) shift; export_cmd "$@" ;;
+  import) shift; import_cmd "$@" ;;
+  version|--version|-v) version_cmd ;;
+  selftest) selftest_cmd ;;
+  tmux-status) tmux_status ;;
+  rain) case "$ANCHESTOR_THEME" in
+          emerald) cmatrix -C green -b ;; midnight|frost) cmatrix -C blue -b ;;
+          sakura) cmatrix -C magenta -b ;; amber) cmatrix -C yellow -b ;;
+          ultraviolet|dracula) cmatrix -C magenta -b ;; *) cmatrix -C red -b ;;
+        esac ;;
   keys)    keys ;;
   doctor)  shift; doctor "$@" ;;
   update)  update_all ;;
@@ -1326,21 +2432,22 @@ case "${1:-menu}" in
   clean)   cleaner ;;
   backup)  backup_configs ;;
   restore) restore_configs ;;
-  weather|moon) weather_cmd ;;
+  weather) weather_cmd ;;
+  moon) moon_cmd ;;
   matrix)  command -v cmatrix >/dev/null 2>&1 && cmatrix -C red -b || echo "pkg install cmatrix" ;;
   monitor) command -v btop >/dev/null 2>&1 && btop || echo "pkg install btop" ;;
   git)     command -v lazygit >/dev/null 2>&1 && lazygit || echo "pkg install lazygit" ;;
   files)   command -v yazi >/dev/null 2>&1 && yazi || echo "pkg install yazi" ;;
   edit)    command -v nvim >/dev/null 2>&1 && nvim "$HOME/.config/nvim/init.lua" || echo "pkg install neovim" ;;
   help|-h|--help)
-    printf '\n  %b☾ anchestor%b %b— SUPREME EDITION · %s%b\n\n' "$R" "$X" "$D" "$ANCHESTOR_NAME" "$X"
+    printf '\n  %b☾ anchestor%b %b— GODLY EDITION · %s%b\n\n' "$R" "$X" "$D" "$ANCHESTOR_NAME" "$X"
     cat <<'EOF'
     anchestor                 interactive menu
     anchestor setup           run the wizard again (name, theme, font...)
     anchestor rename <name>   change the name in your terminal
     anchestor profile         show your profile
     anchestor theme [name]    picker with previews, syncs every tool
-    anchestor font [name]     jetbrains fira cascadia hack
+    anchestor font [name]     8 nerd fonts, picker included
     anchestor project         project launcher (editor+terminal+git)
     anchestor session [kill]  tmux session manager
     anchestor ssh             pick a server from ~/.ssh/config
@@ -1356,6 +2463,15 @@ case "${1:-menu}" in
     anchestor keys            every shortcut, one screen
     anchestor intro|god       cinematic banner / intro + doctor
     anchestor matrix          crimson rain (Ctrl-C to exit)
+    anchestor settings        settings center (theme/font/prompt/art/cursor...)
+    anchestor set <key> <val> change one setting   anchestor get <key>
+    anchestor stats           level, XP, streak, achievements
+    anchestor clock|calendar|moon|stars   immersive screens
+    anchestor new <tpl> <name>  scaffold node/python/web/bash/kotlin
+    anchestor alias add <n> <cmd>  alias manager   anchestor commit  smart commit
+    anchestor serve [port]    share folder + QR    anchestor qr <text>
+    anchestor music [play|pause|info]   anchestor export|import  profile
+    anchestor version|selftest          anchestor rain  themed matrix
     anchestor update          packages + plugins + editor
 EOF
     printf '\n'
@@ -1371,16 +2487,21 @@ ok "anchestor command installed"
 bash "$PREFIX/bin/anchestor" theme "$THEME" >/dev/null && ok "theme applied: $THEME"
 
 # termux.properties — extra keys now blend with the theme (no black strip)
-cat > "$HOME/.termux/termux.properties" <<'EOF'
-# Anchestor SUPREME — Ash
-extra-keys = [['ESC','|','/','HOME','UP','END','PGUP'],['TAB','CTRL','ALT','LEFT','DOWN','RIGHT','PGDN']]
-terminal-cursor-style = bar
-terminal-cursor-blink-rate = 500
-terminal-transcript-rows = 10000
-bell-character = ignore
-use-black-ui = false
-EOF
-ok "extra keys blended + 10000-line scrollback"
+case "$EXTRA_KEYS" in
+  compact) EK_LINE="extra-keys = [['ESC','TAB','CTRL','ALT','LEFT','DOWN','UP','RIGHT']]" ;;
+  minimal) EK_LINE="extra-keys = [['ESC','CTRL','ALT','TAB']]" ;;
+  *) EK_LINE="extra-keys = [['ESC','|','/','HOME','UP','END','PGUP'],['TAB','CTRL','ALT','LEFT','DOWN','RIGHT','PGDN']]" ;;
+esac
+{
+  printf '# Anchestor GODLY — %s\n' "$NAME"
+  printf '%s\n' "$EK_LINE"
+  printf 'terminal-cursor-style = %s\n' "$CURSOR"
+  printf 'terminal-cursor-blink-rate = 500\n'
+  printf 'terminal-transcript-rows = %s\n' "$SCROLLBACK"
+  printf 'bell-character = %s\n' "$BELL"
+  printf 'use-black-ui = false\n'
+} > "$HOME/.termux/termux.properties"
+ok "extra keys ($EXTRA_KEYS) + $SCROLLBACK-line scrollback + $CURSOR cursor"
 touch "$HOME/.hushlogin"
 
 # font: install the wizard's choice (skip download if already on it)
@@ -1416,7 +2537,7 @@ else
 fi
 
 # ---------- 5. configs: prompt, banner, tools ----------
-step "5/9  Writing configs (prompt, banner, tool themes)"
+step "5/9  Writing configs (prompt, banner art, tool themes)"
 mkdir -p "$HOME/.config/fastfetch" "$HOME/.config/bat" \
          "$HOME/.config/atuin/themes" "$HOME/.config/btop/themes" \
          "$HOME/.config/yazi" "$HOME/.config/lazygit"
@@ -1810,7 +2931,7 @@ else
 fi
 
 # ---------- 6. tmux god edition ----------
-step "6/9  tmux supreme (session restore, popups, git status bar)"
+step "6/9  tmux godly (session restore, popups, git status bar)"
 mkdir -p "$HOME/.tmux/plugins"
 if command -v git >/dev/null 2>&1; then
   for repo in tmux-plugins/tmux-resurrect tmux-plugins/tmux-continuum tmux-plugins/tmux-yank; do
@@ -1826,7 +2947,7 @@ if command -v git >/dev/null 2>&1; then
 fi
 
 cat > "$HOME/.tmux.conf" <<'EOF'
-# tmux — Anchestor SUPREME · Crimson Moon
+# tmux — Anchestor GODLY · Crimson Moon
 set -g default-terminal "screen-256color"
 set -ga terminal-overrides ",screen-256color:Tc"
 set -g default-shell /data/data/com.termux/files/usr/bin/zsh
@@ -1856,6 +2977,13 @@ bind f display-popup -E -w 95% -h 90% -d "#{pane_current_path}" "yazi"
 bind e display-popup -E -w 95% -h 90% -d "#{pane_current_path}" "nvim"
 bind s choose-tree -Zs
 bind w choose-tree -Zw
+bind a display-popup -E -w 90% -h 85% "anchestor menu"
+bind t display-popup -E -w 80% -h 70% "anchestor todo; read -r _"
+bind o display-popup -E -w 90% -h 85% "anchestor notes"
+bind p display-popup -E -w 90% -h 85% "anchestor project"
+bind S setw synchronize-panes \; display "☾ sync panes: #{?pane_synchronized,on,off}"
+bind = select-layout tiled
+bind + select-layout even-horizontal
 
 # window + pane movement without prefix gymnastics
 bind -n S-Left previous-window
@@ -1884,8 +3012,8 @@ set -g status-justify left
 set -g status-style "bg=#120506,fg=#F5E9E7"
 set -g status-left "#[fg=#0F0405,bg=#E5484D,bold] ☾ __ANCHESTOR_NAME__ · #S #[fg=#E5484D,bg=#120506] "
 set -g status-left-length 40
-set -g status-right "#[fg=#E879A6]⎇ #(cd '#{pane_current_path}' 2>/dev/null && git branch --show-current 2>/dev/null) #[fg=#5C4A4D]│ #[fg=#67E8F9]load #(cut -d' ' -f1 /proc/loadavg) #[fg=#5C4A4D]│ #[fg=#F5C97B,bold]%H:%M "
-set -g status-right-length 80
+set -g status-right "#[fg=#E879A6]⎇ #(cd '#{pane_current_path}' 2>/dev/null && git branch --show-current 2>/dev/null) #[fg=#5C4A4D]│ #[fg=#F5C97B]#(anchestor tmux-status 2>/dev/null) "
+set -g status-right-length 100
 set -g window-status-format "#[fg=#8A7378] #I:#W#F "
 set -g window-status-current-format "#[fg=#0F0405,bg=#F5C97B,bold] #I:#W#F "
 set -g window-status-activity-style "fg=#FF6B6F,bold"
@@ -1914,13 +3042,13 @@ if-shell "[ -f ~/.tmux/plugins/tmux-yank/yank.tmux ]" \
   "run-shell ~/.tmux/plugins/tmux-yank/yank.tmux"
 EOF
 sed -i "s/__ANCHESTOR_NAME__/$NAME/g" "$HOME/.tmux.conf"
-ok "tmux supreme config (prefix+g lazygit popup, prefix+m btop, prefix+f yazi)"
+ok "tmux godly config (prefix+a menu, g lazygit, m btop, f yazi, t todo, p project)"
 
 # ---------- 7. zshrc god edition ----------
-step "7/9  Shell supreme (atuin, fzf-tab, widgets, functions)"
+step "7/9  Shell godly (atuin, XP hook, bookmarks, widgets, functions)"
 cat > "$HOME/.zshrc" <<'EOF'
 # ============================================================
-#  ~/.zshrc — Anchestor SUPREME · Crimson Moon
+#  ~/.zshrc — Anchestor GODLY · Crimson Moon
 #  Personal extras go in ~/.zshrc.local (loaded last, never
 #  overwritten by the installer).
 # ============================================================
@@ -1992,7 +3120,7 @@ alias gco='git checkout'
 alias glog='git log --oneline --graph --decorate -20'
 alias ports='ss -tlnp 2>/dev/null || netstat -tlnp 2>/dev/null'
 alias myip='curl -s ifconfig.me; echo'
-alias serve='python -m http.server 8000'
+alias serve='anchestor serve'
 alias weather='anchestor weather'
 alias anc='anchestor'
 alias menu='anchestor menu'
@@ -2100,6 +3228,150 @@ autoload -Uz add-zsh-hook
 add-zsh-hook preexec _anchestor_preexec
 add-zsh-hook precmd _anchestor_precmd
 
+
+# ----- GODLY shell layer -----
+# terminal title follows you: ☾ name · folder
+_anchestor_title() {
+  printf '\033]0;☾ %s · %s\007' "${ANCHESTOR_NAME:-Ash}" "${PWD/#$HOME/~}"
+}
+add-zsh-hook precmd _anchestor_title
+
+# XP: every command earns, level-ups celebrate (pure zsh, no spawn)
+_anchestor_xp_hook() {
+  [ "${ANCHESTOR_XP:-on}" = "on" ] || return 0
+  local state="$HOME/.config/anchestor/state"
+  [ -f "$state" ] || return 0
+  local xp=0 cmds=0 streak=0 last="" focus=0 todos=0 ach="" themes="" backup=""
+  local line
+  while IFS= read -r line; do
+    case "$line" in
+      XP=*) xp="${line#XP=}" ;;
+      COMMANDS_RUN=*) cmds="${line#COMMANDS_RUN=}" ;;
+      STREAK=*) streak="${line#STREAK=}" ;;
+      LAST_DAY=*) last="${line#LAST_DAY=}" ;;
+      FOCUS_MINUTES=*) focus="${line#FOCUS_MINUTES=}" ;;
+      TODOS_DONE=*) todos="${line#TODOS_DONE=}" ;;
+      ACHIEVEMENTS=*) ach="${line#ACHIEVEMENTS=}" ;;
+      THEMES_TRIED=*) themes="${line#THEMES_TRIED=}" ;;
+      LAST_BACKUP_DAY=*) backup="${line#LAST_BACKUP_DAY=}" ;;
+    esac
+  done < "$state"
+  case "$xp" in ''|*[!0-9]*) xp=0 ;; esac
+  case "$cmds" in ''|*[!0-9]*) cmds=0 ;; esac
+  local lvl_before=1
+  while [ "$xp" -ge $((50 * lvl_before * lvl_before)) ]; do lvl_before=$((lvl_before + 1)); done
+  xp=$((xp + 1)); cmds=$((cmds + 1))
+  local lvl_after=1
+  while [ "$xp" -ge $((50 * lvl_after * lvl_after)) ]; do lvl_after=$((lvl_after + 1)); done
+  {
+    printf 'XP=%s\n' "$xp"
+    printf 'COMMANDS_RUN=%s\n' "$cmds"
+    printf 'STREAK=%s\n' "$streak"
+    printf 'LAST_DAY=%s\n' "$last"
+    printf 'FOCUS_MINUTES=%s\n' "$focus"
+    printf 'TODOS_DONE=%s\n' "$todos"
+    printf 'ACHIEVEMENTS=%s\n' "$ach"
+    printf 'THEMES_TRIED=%s\n' "$themes"
+    printf 'LAST_BACKUP_DAY=%s\n' "$backup"
+  } > "$state"
+  if [ "$lvl_after" -gt "$lvl_before" ]; then
+    printf '\n  \033[1;38;2;245;201;123m☾ LEVEL UP, %s!\033[0m Level %s — anchestor stats\n\n' \
+      "${ANCHESTOR_NAME:-Ash}" "$lvl_after"
+    command -v termux-vibrate >/dev/null 2>&1 && termux-vibrate -d 200 2>/dev/null
+  fi
+}
+add-zsh-hook precmd _anchestor_xp_hook
+
+# command-not-found: suggest, don't just fail
+command_not_found_handler() {
+  printf '  \033[38;2;229;72;77m☾\033[0m %s: not found, %s\n' "$1" "${ANCHESTOR_NAME:-Ash}"
+  case "$1" in
+    anch*) echo "    Did you mean: anchestor (menu) · anchestor help" ;;
+    gti|gut) echo "    Did you mean: git" ;;
+    py|python3) echo "    Try: python" ;;
+    nv|nvi) echo "    Did you mean: nvim (or v)" ;;
+    *) echo "    Install it: pkg install $1 · search: pkg search $1" ;;
+  esac
+  return 127
+}
+
+# bookmarks: mark <name> here, jump <name> anywhere, marks lists
+ANCHESTOR_MARKS="$HOME/.config/anchestor/bookmarks"
+mark() {
+  mkdir -p "$(dirname "$ANCHESTOR_MARKS")"; touch "$ANCHESTOR_MARKS"
+  local name="${1:-$(basename "$PWD")}"
+  sed -i "/^$name|/d" "$ANCHESTOR_MARKS"
+  printf '%s|%s\n' "$name" "$PWD" >> "$ANCHESTOR_MARKS"
+  echo "☾ marked $name -> $PWD"
+}
+jump() {
+  [ -f "$ANCHESTOR_MARKS" ] || { echo "No bookmarks yet. mark <name> first."; return 1; }
+  local dir
+  if [ -n "${1:-}" ]; then
+    dir="$(grep "^$1|" "$ANCHESTOR_MARKS" | head -1 | cut -d'|' -f2-)"
+  else
+    dir="$(cat "$ANCHESTOR_MARKS" | fzf --prompt='☾ jump ' --delimiter='|' \
+      --with-nth=1,2 --height 50% --layout=reverse --border=rounded | cut -d'|' -f2-)"
+  fi
+  [ -n "$dir" ] && cd "$dir" || echo "No such bookmark: ${1:-}"
+}
+marks() {
+  [ -f "$ANCHESTOR_MARKS" ] && column -t -s'|' "$ANCHESTOR_MARKS" || echo "No bookmarks yet."
+}
+unmark() {
+  [ -f "$ANCHESTOR_MARKS" ] && sed -i "/^${1:-}|/d" "$ANCHESTOR_MARKS" && echo "Unmarked: ${1:-}"
+}
+anchestor-bookmark-widget() {
+  [ -f "$ANCHESTOR_MARKS" ] || { zle reset-prompt; return; }
+  local dir
+  dir="$(cat "$ANCHESTOR_MARKS" | fzf --prompt='☾ bookmark ' --delimiter='|' \
+    --with-nth=1,2 --height 50% --layout=reverse --border=rounded | cut -d'|' -f2-)"
+  if [ -n "$dir" ]; then
+    BUFFER="cd ${(q)dir}"
+    zle accept-line
+  else
+    zle reset-prompt
+  fi
+}
+zle -N anchestor-bookmark-widget
+bindkey '^[m' anchestor-bookmark-widget
+
+# Android bridges (Termux:API when present, graceful otherwise)
+copy() {
+  if command -v termux-clipboard-set >/dev/null 2>&1; then
+    if [ -n "${1:-}" ]; then printf '%s' "$*" | termux-clipboard-set
+    else termux-clipboard-set; fi
+    echo "☾ copied"
+  else echo "Need Termux:API for clipboard"; return 1; fi
+}
+paste() {
+  command -v termux-clipboard-get >/dev/null 2>&1 && termux-clipboard-get \
+    || { echo "Need Termux:API for clipboard"; return 1; }
+}
+open() {
+  command -v termux-open >/dev/null 2>&1 && termux-open "${1:-.}" \
+    || { echo "Need Termux:API to open files"; return 1; }
+}
+share() {
+  command -v termux-share >/dev/null 2>&1 && termux-share "${1:-.}" \
+    || { echo "Need Termux:API to share"; return 1; }
+}
+
+# suffix + global aliases
+alias -s md='glow -p'
+alias -s json='nvim'
+alias -s txt='nvim'
+alias -g G='| grep'
+alias -g L='| less'
+alias -g H='| head'
+alias -g T='| tail'
+
+# godly shortcuts
+alias stats='anchestor stats'
+alias settings='anchestor settings'
+alias clock='anchestor clock'
+alias cal2='anchestor calendar'
+
 # ----- tools -----
 command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init zsh)"
 command -v direnv >/dev/null 2>&1 && eval "$(direnv hook zsh)"
@@ -2151,6 +3423,9 @@ ZSH_HIGHLIGHT_STYLES[comment]='fg=#5C4A4D,italic'
 
 # ----- startup (not inside tmux panes) -----
 if [[ -o interactive && -z "${TMUX:-}" && -z "${ANCHESTOR_NO_BANNER:-}" ]]; then
+  if [ "${ANCHESTOR_AUTO_TMUX:-off}" = "on" ] && command -v tmux >/dev/null 2>&1; then
+    exec tmux new-session -A -s anchestor
+  fi
   command -v anchestor >/dev/null 2>&1 && anchestor banner 2>/dev/null # anchestor-startup
 fi
 EOF
@@ -2165,7 +3440,7 @@ sed -i "s|.*# anchestor-startup|  command -v anchestor >/dev/null 2>\&1 \&\& $ST
 if [ "$KEYS" = "vi" ]; then
   sed -i "s|.*# anchestor-keys|bindkey -v # anchestor-keys|" "$HOME/.zshrc"
 fi
-ok "zsh supreme config (startup: $STARTUP, keys: $KEYS)"
+ok "zsh godly config (startup: $STARTUP, keys: $KEYS)"
 
 if ! grep -q "Anchestor prompt" "$HOME/.bashrc" 2>/dev/null; then
   cat >> "$HOME/.bashrc" <<'EOF'
@@ -2382,7 +3657,7 @@ ok "crimson-moon colorscheme"
 
 cat > "$HOME/.config/nvim/init.lua" <<'EOF'
 -- ============================================================
---  Neovim — Anchestor SUPREME · Crimson Moon
+--  Neovim — Anchestor GODLY · Crimson Moon
 --  Space = leader. Space ff find files, Space fg grep,
 --  Space e tree, s flash jump, Ctrl-\ floating terminal.
 --  Plugins managed by lazy.nvim (:Lazy to inspect/update).
@@ -2544,7 +3819,7 @@ require("lazy").setup({
           "  ██╔══██║╚════██║██╔══██║",
           "  ██║  ██║███████║██║  ██║",
           "  ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝",
-          "   A N C H E S T O R",
+          "   A N C H E S T O R   G O D L Y",
           "   " .. spaced,
           "   " .. greeting .. ", " .. owner:sub(1, 1) .. owner:sub(2):lower(),
         }
@@ -2569,9 +3844,20 @@ require("lazy").setup({
           end
           todo_file:close()
         end
+        local xp, streak = 0, 0
+        local state = io.open(vim.fn.expand("~/.config/anchestor/state"), "r")
+        if state then
+          for line in state:lines() do
+            xp = tonumber(line:match("^XP=(%d+)")) or xp
+            streak = tonumber(line:match("^STREAK=(%d+)")) or streak
+          end
+          state:close()
+        end
+        local level = 1
+        while xp >= 50 * level * level do level = level + 1 end
         dashboard.section.footer.val = string.format(
-          "☾ %d plugins · loaded in %.0fms · %d open todos · %s",
-          stats.count, stats.startuptime, open_todos, os.date("%a %d %b %H:%M"))
+          "☾ Lv%d · %d XP · %d day streak · %d plugins · %d todos · %s",
+          level, xp, streak, stats.count, open_todos, os.date("%a %d %b %H:%M"))
         dashboard.section.footer.opts.hl = "AlphaFooter"
         alpha.setup(dashboard.opts)
       end,
@@ -3009,6 +4295,92 @@ require("lazy").setup({
       config = function() require("mini.ai").setup() end,
     },
 
+
+    -- GODLY editor layer: zen focus, diff view, folding, tasks,
+    -- git blame, rendered markdown
+    {
+      "folke/zen-mode.nvim",
+      cmd = "ZenMode",
+      keys = {
+        { "<leader>z", "<cmd>ZenMode<CR>", desc = "Zen mode" },
+      },
+      opts = {
+        window = { width = 0.85, options = { number = false, relativenumber = false } },
+        plugins = { twilight = { enabled = true }, gitsigns = { enabled = true } },
+      },
+    },
+    {
+      "folke/twilight.nvim",
+      cmd = { "Twilight", "TwilightEnable" },
+      opts = { dimming = { alpha = 0.35 } },
+    },
+    {
+      "sindrets/diffview.nvim",
+      cmd = { "DiffviewOpen", "DiffviewFileHistory" },
+      dependencies = { "nvim-lua/plenary.nvim", "nvim-tree/nvim-web-devicons" },
+      keys = {
+        { "<leader>gd", "<cmd>DiffviewOpen<CR>", desc = "Diff view" },
+        { "<leader>gh", "<cmd>DiffviewFileHistory %<CR>", desc = "File history" },
+      },
+      opts = { enhanced_diff_hl = true },
+    },
+    {
+      "kevinhwang91/nvim-ufo",
+      event = { "BufReadPost", "BufNewFile" },
+      dependencies = { "kevinhwang91/promise-async" },
+      keys = {
+        { "zR", function() require("ufo").openAllFolds() end, desc = "Open all folds" },
+        { "zM", function() require("ufo").closeAllFolds() end, desc = "Close all folds" },
+        { "zp", function() require("ufo").peekFoldedLinesUnderCursor() end, desc = "Peek fold" },
+      },
+      opts = {
+        provider_selector = function()
+          return { "treesitter", "indent" }
+        end,
+      },
+      init = function()
+        vim.o.foldcolumn = "1"
+        vim.o.foldlevel = 99
+        vim.o.foldlevelstart = 99
+        vim.o.foldenable = true
+      end,
+    },
+    {
+      "stevearc/overseer.nvim",
+      cmd = { "OverseerRun", "OverseerToggle" },
+      keys = {
+        { "<leader>tt", "<cmd>OverseerToggle<CR>", desc = "Task list" },
+        { "<leader>tr", "<cmd>OverseerRun<CR>", desc = "Run task" },
+      },
+      opts = { task_list = { direction = "bottom", min_height = 12 } },
+    },
+    {
+      "f-person/git-blame.nvim",
+      event = { "BufReadPost", "BufNewFile" },
+      keys = {
+        { "<leader>gb", "<cmd>GitBlameToggle<CR>", desc = "Toggle git blame" },
+      },
+      init = function()
+        vim.g.gitblame_enabled = 0
+        vim.g.gitblame_message_template = "  <author> · <date> · <summary>"
+        vim.g.gitblame_date_format = "%d %b %Y"
+      end,
+    },
+    {
+      "MeanderingProgrammer/render-markdown.nvim",
+      ft = { "markdown" },
+      dependencies = {
+        "nvim-treesitter/nvim-treesitter",
+        "nvim-tree/nvim-web-devicons",
+      },
+      opts = {
+        heading = { sign = false },
+        code = { sign = false, width = "block", right_pad = 1 },
+        bullet = { icons = { "●", "○", "◆", "◇" } },
+        checkbox = { unchecked = { icon = "☐" }, checked = { icon = "☑" } },
+      },
+    },
+
     -- editing power
     { "numToStr/Comment.nvim", event = { "BufReadPost", "BufNewFile" }, opts = {} },
     {
@@ -3309,6 +4681,12 @@ sed -i \
   "$PROFILE_FILE" 2>/dev/null
 bash "$PREFIX/bin/anchestor" theme "$THEME" >/dev/null 2>&1 \
   && ok "theme $THEME synced across prompt, tmux, editor + tools"
+if [ "$PROMPT_STYLE" != "full" ]; then
+  bash "$PREFIX/bin/anchestor" set prompt "$PROMPT_STYLE" >/dev/null 2>&1 \
+    && ok "prompt style: $PROMPT_STYLE"
+fi
+bash "$PREFIX/bin/anchestor" selftest >/dev/null 2>&1 \
+  && ok "anchestor selftest passed" || warn "anchestor selftest — run it to see details"
 
 # short alias + old-name shim so nothing breaks
 ln -sf anchestor "$PREFIX/bin/anc" 2>/dev/null
@@ -3318,19 +4696,21 @@ ok "commands ready: anchestor (short: anc)"
 
 command -v termux-reload-settings >/dev/null 2>&1 && termux-reload-settings
 
-printf '\n\033[1;38;5;114m☾  ANCHESTOR SUPREME installed, %s.\033[0m\n\n' "$NAME"
+printf '\n\033[1;38;5;114m☾  ANCHESTOR GODLY installed, %s.\033[0m\n\n' "$NAME"
 cat <<EOF
   Close Termux completely and reopen it (or: exec zsh), then:
 
     anchestor              interactive menu — start here
-    anchestor god          cinematic intro + full system check
+    anchestor godly        cinematic intro + doctor score
+    anchestor settings     settings center — every dial, live
+    anchestor stats        your level, XP, streak, achievements
     v                      Neovim dashboard with your name on it
     anchestor project      project launcher (editor+terminal+git)
-    anchestor keys         every shortcut on one screen
-    anchestor theme        picker with live previews
-    anchestor focus 25     deep work timer
-    Ctrl-R history · Ctrl-G folder jump · Ctrl-O open file
+    anchestor new node app scaffold a project in seconds
+    anchestor clock        big-digit clock · calendar · moon · stars
+    Ctrl-R history · Ctrl-G folder · Ctrl-O file · Alt-M bookmark
+    mark <name> / jump <name> — teleport anywhere
 
-  Change anything later: anchestor setup
+  Change anything later: anchestor settings (or anchestor setup)
   Old setup backed up in: $BACKUP_DIR
 EOF
