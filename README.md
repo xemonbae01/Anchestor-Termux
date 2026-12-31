@@ -120,7 +120,17 @@ anytime with `anchestor setup`, or just `anchestor rename <name>`.
 - **tmux godly** — popups for menu/todo/notes/project (prefix a/t/o/p),
   sync-panes toggle, status bar with level + streak + battery.
 
-## Install as a package
+## Install on Linux (Debian/Ubuntu)
+
+```bash
+echo "deb [trusted=yes] https://xemonbae01.github.io/Anchestor-Termux/linux/ ./" | sudo tee /etc/apt/sources.list.d/anchestor.list
+sudo apt update && sudo apt install anchestor
+anchestor-setup
+```
+
+Fedora/Arch: grab the `.deb` contents or run `packaging/linux/anchestor-setup-linux.sh` — it detects dnf/pacman too.
+
+## Install as a package (Termux)
 
 Anchestor ships as a real Termux `.deb` — see
 [packaging/PUBLISHING.md](packaging/PUBLISHING.md) for the routes

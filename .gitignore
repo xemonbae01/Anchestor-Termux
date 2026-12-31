@@ -7,3 +7,4 @@ todo.txt
 *.muse-github-snapshot-sync.json.tmp-*
 
 dist/
+dist-linux/

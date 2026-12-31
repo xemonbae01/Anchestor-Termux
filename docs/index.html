@@ -30,6 +30,12 @@ anchestor-setup</pre>
 <p>Then just type <code>anchestor</code>. Updates arrive through
 <code>pkg upgrade</code>.</p>
 
+<p><strong>Install on Linux</strong> <span class="dim">(Debian / Ubuntu)</span></p>
+<pre>echo "deb [trusted=yes] https://xemonbae01.github.io/Anchestor-Termux/linux/ ./" \
+  | sudo tee /etc/apt/sources.list.d/anchestor.list
+sudo apt update &amp;&amp; sudo apt install anchestor
+anchestor-setup</pre>
+
 <p class="dim">Built by Ash Redwan ·
 <a href="https://github.com/xemonbae01/Anchestor-Termux">source on GitHub</a> · MIT</p>
 </body>
