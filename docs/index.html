@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>☾ Anchestor GODLY — Termux package</title>
+<style>
+  body { background:#0F0405; color:#F5E9E7; font-family:ui-monospace,Menlo,Consolas,monospace;
+         max-width:760px; margin:0 auto; padding:48px 20px; line-height:1.6; }
+  h1 { color:#E5484D; letter-spacing:.35em; font-size:28px; }
+  h1 span { color:#F5C97B; letter-spacing:.1em; font-size:16px; }
+  pre { background:#1A0A0C; border:1px solid #5C2A30; border-radius:12px;
+        padding:16px; overflow-x:auto; color:#FFD98A; }
+  a { color:#F5C97B; }
+  .dim { color:#8A7378; }
+</style>
+</head>
+<body>
+<h1>☾ ANCHESTOR <span>GODLY EDITION</span></h1>
+<p>A whole terminal operating system for Termux — settings center,
+XP levels &amp; streaks, 11 themes, 8 fonts, banner art, animated intro,
+clock/calendar/moon/stars, project scaffolder, and a ~50-plugin Neovim build.</p>
+
+<p><strong>Install</strong> <span class="dim">(one-time repo setup, then it's just pkg)</span></p>
+<pre>echo "deb [trusted=yes] https://xemonbae01.github.io/Anchestor-Termux/ ./" \
+  &gt; $PREFIX/etc/apt/sources.list.d/anchestor.list
+pkg update &amp;&amp; pkg install anchestor
+anchestor-setup</pre>
+
+<p>Then just type <code>anchestor</code>. Updates arrive through
+<code>pkg upgrade</code>.</p>
+
+<p class="dim">Built by Ash Redwan ·
+<a href="https://github.com/xemonbae01/Anchestor-Termux">source on GitHub</a> · MIT</p>
+</body>
+</html>
