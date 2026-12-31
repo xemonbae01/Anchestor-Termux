@@ -1,4 +1,8 @@
-
+# Anchestor publish pipeline — copy this file to
+# .github/workflows/publish.yml in the repo (GitHub web UI:
+# Add file -> Create new file). It builds the .deb, generates the
+# APT repository, and deploys it to GitHub Pages on every push to
+# main and every version tag.
 name: Publish APT repo
 
 on:
@@ -30,6 +34,8 @@ jobs:
           VERSION="$(grep -oE 'ANCHESTOR_VERSION="[0-9.]+' termux-anchestor.sh | grep -oE '[0-9.]+' || echo 5.0.0)"
           bash packaging/build-deb.sh "$VERSION" dist
           bash packaging/make-apt-repo.sh dist
+          bash packaging/linux/build-deb-linux.sh "$VERSION" dist/linux
+          bash packaging/make-apt-repo.sh dist/linux
           cp docs/index.html dist/index.html
           ls -la dist
 
