@@ -120,6 +120,18 @@ anytime with `anchestor setup`, or just `anchestor rename <name>`.
 - **tmux godly** — popups for menu/todo/notes/project (prefix a/t/o/p),
   sync-panes toggle, status bar with level + streak + battery.
 
+## Install as a package
+
+Anchestor ships as a real Termux `.deb` — see
+[packaging/PUBLISHING.md](packaging/PUBLISHING.md) for the routes
+(own APT repo on GitHub Pages, TUR, official termux-packages).
+Once published, install is:
+
+```bash
+pkg install anchestor
+anchestor-setup
+```
+
 ## The `anchestor` command
 
 Short form: `anc`. No arguments opens the interactive menu.
