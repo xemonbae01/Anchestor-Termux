@@ -28,8 +28,8 @@ jobs:
       - name: Build .deb + APT repo
         run: |
           VERSION="$(grep -oE 'ANCHESTOR_VERSION="[0-9.]+' termux-anchestor.sh | grep -oE '[0-9.]+' || echo 5.0.0)"
-          packaging/build-deb.sh "$VERSION" dist
-          packaging/make-apt-repo.sh dist
+          bash packaging/build-deb.sh "$VERSION" dist
+          bash packaging/make-apt-repo.sh dist
           cp docs/index.html dist/index.html
           ls -la dist
 
