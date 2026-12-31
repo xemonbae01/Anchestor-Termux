@@ -36,6 +36,7 @@ jobs:
           bash packaging/make-apt-repo.sh dist
           bash packaging/linux/build-deb-linux.sh "$VERSION" dist/linux
           bash packaging/make-apt-repo.sh dist/linux
+          bash packaging/linux/build-tarball.sh dist/linux
           cp docs/index.html dist/index.html
           ls -la dist
 
